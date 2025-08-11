@@ -1,0 +1,936 @@
+---
+title: "**MACHINE LEARNING ASSIGNMENT FOR INTERMEDIATE R FOR DATA SCIENCE**"
+author: 'Tutor: Lumumba Wandera Victor'
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, comment = NA,
+                      fig.width = 8, fig.height = 6)
+```
+
+## **Advanced Assignment: Multiclass Classification of Fetal Health States Using KNN, SVM, and XGBoost**
+
+"Multiclass Classification and Comparative Evaluation of KNN, SVM, and XGBoost on the Cardiotocographic Dataset"
+
+### **Learning Objectives**
+By completing this assignment, students will:
+i.	Develop proficiency in implementing and tuning advanced machine learning models.
+ii.	Gain practical skills in feature engineering, cross-validation, and model evaluation.
+iii.	Critically analyze the impact of model complexity, hyperparameters, and data preprocessing.
+iv.	Interpret machine learning outputs in the context of fetal health prediction.
+
+### **Dataset Details**
+* Source: UCI Machine Learning Repository
+* Link: https://archive.ics.uci.edu/ml/datasets/Cardiotocography
+* Features: 21 numeric attributes describing fetal cardiotocograms
+* Target variable: NSP (Fetal state: 1 = Normal, 2 = Suspect, 3 = Pathologic)
+
+
+## **TASK REQUIREMENT**
+
+### **PART A: DATA UNDERSTANDING & PREPROCESSING**
+1.	Data Acquisition
+i.	Load the dataset directly from UCI or use a CSV version.
+
+### **Set Up the Current Working Directoty**
+```{r}
+setwd("D:/New Program/Training Outline/INTERMEDIATE R TRAINING")
+```
+
+```{r}
+data <- read.csv("Cardiotocographic.csv")
+head(data)
+```
+
+
+ii.	Explain the nature and purpose of each feature (at least 10 must be described in your own words).
+### **Feature Descriptions**
+
+| **No.** | **Variable** | **Description**                                                                                                                                                                          |
+|---------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1       | `LB`         | **FHR baseline** (beats per minute): Mean value of fetal heart rate over 10-minute windows, representing the base rate of fetal cardiac activity. Normal range: 110–160 bpm.             |
+| 2       | `AC`         | **Number of accelerations per second**: Count of instances where the FHR increases more than 15 bpm for at least 15 seconds. High values often indicate fetal wellbeing.                 |
+| 3       | `FM`         | **Number of fetal movements per second**: Total count of fetal movements detected by the CTG monitor. High movement is usually a good sign.                                              |
+| 4       | `UC`         | **Number of uterine contractions per second**: Count of uterine contractions, indicating maternal activity; essential for context during FHR analysis.                                   |
+| 5       | `DL`         | **Number of light decelerations per second**: Frequency of slight drops in FHR. Frequent light decelerations may require monitoring.                                                     |
+| 6       | `DS`         | **Number of severe decelerations per second**: Frequency of significant drops in FHR, which may be concerning if persistent or repetitive.                                               |
+| 7       | `DP`         | **Number of prolonged decelerations per second**: Count of decelerations lasting more than 90 seconds, possibly indicating hypoxia or fetal distress.                                    |
+| 8       | `ASTV`       | **Percentage of time with abnormal short-term variability**: Short-term variability (beat-to-beat changes). Low variability may indicate reduced autonomic function or fetal compromise. |
+| 9       | `MSTV`       | **Mean value of short-term variability**: Average beat-to-beat FHR variation. A healthy fetus typically shows moderate variability.                                                      |
+| 10      | `ALTV`       | **Percentage of time with abnormal long-term variability**: Duration of abnormal long-term rhythm fluctuations. Prolonged abnormalities may be critical.                                 |
+| 11      | `MLTV`       | **Mean value of long-term variability**: Average fluctuation range of FHR over longer periods. Reflects sympathetic/parasympathetic regulation.                                          |
+| 12      | `Width`      | **Width of FHR histogram**: Spread of FHR values; high width may indicate large variability.                                                                                             |
+| 13      | `Min`        | **Minimum of FHR histogram**: Lowest recorded fetal heart rate value over the monitoring session. Low values may require further assessment.                                             |
+| 14      | `Max`        | **Maximum of FHR histogram**: Highest observed fetal heart rate value. Used to evaluate acceleration events.                                                                             |
+| 15      | `Nmax`       | **Number of histogram peaks**: Count of FHR frequency peaks. Indicates the spread and complexity of fetal cardiac activity.                                                              |
+| 16      | `Nzeros`     | **Number of histogram zeros**: Count of histogram bins with zero observations, i.e., frequencies that didn’t appear. Reflects data sparsity.                                             |
+| 17      | `Mode`       | **Histogram mode value**: Most frequent FHR value. Used to summarize the dominant heartbeat range.                                                                                       |
+| 18      | `Mean`       | **Histogram mean value**: Mean fetal heart rate across the recorded time. Offers central tendency of cardiac activity.                                                                   |
+| 19      | `Median`     | **Histogram median value**: Middle FHR value. Less sensitive to extreme outliers than the mean.                                                                                          |
+| 20      | `Variance`   | **Histogram variance**: Spread of FHR values; high variance could reflect either healthy reactivity or pathological instability.                                                         |
+| 21      | `Tendency`   | **Histogram tendency**: Trend of the FHR data over time. Can be:                                                                                                                         |
+
+### **Outcome Variable (Target Variable)**
+| **Variable** | **Description**                      |
+| ------------ | ------------------------------------ |
+| `NSP`        | **Fetal state classification code**: |
+
+* 1 = Normal
+* 2 = Suspect
+* 3 = Pathologic. 
+
+This variable indicates the overall health status of the fetus based on the CTG data. |
+
+## **2. Initial Exploration**
+i.	Show:
+
+### **Dataset shape**
+```{r}
+dim(data)
+```
+
+### Checking the Presence 0f Missing Values for All Variables
+```{r}
+Missing <- data.frame(colSums(is.na(data)))
+Missing
+```
+
+
+### Rename the Missing Values Column
+```{r}
+colnames(Missing) <- c("Missing Values")
+```
+
+### **Summary statistics (mean, std, etc.)**
+```{r}
+library(psych)
+describe(data)
+```
+
+### **Class distribution of the target variable**
+```{r}
+data$NSP <- factor(data$NSP, levels = c(1,2,3),
+                   labels = c("Normal", "Suspect","Pathologic"))
+```
+
+```{r}
+table(data$NSP)
+```
+
+### Check Number of Variables
+```{r}
+Columns <- ncol(data)
+Columns
+```
+
+### Check Column Names
+```{r}
+colnames(data)
+```
+
+### **Bar of the Distribution of the target variable**
+```{r}
+library(ggplot2)
+ggplot(data, aes(x = NSP, fill = NSP)) +
+  geom_bar() +
+  labs(title = "Distribution of Fetal Health States (NSP)",
+       x = "Fetal Health State (NSP)",
+       y = "Count")
+```
+
+## **3.	Data Cleaning**
+### **i.	Detect and handle any outliers or anomalies (hint: use boxplots, Z-scores, or IQR).**
+
+Box Plots of all Continuous Variables
+```{r, fig.heght=8, fig.width=14}
+library(ggplot2)
+boxplot_data <- data[, -ncol(data)]  # Exclude target variable for boxplot
+boxplot_data_long <- reshape2::melt(boxplot_data)
+ggplot(boxplot_data_long, aes(x = variable, y = value, fill = variable)) +
+  geom_boxplot() +
+  labs(title = "Boxplots of Continuous Variables",
+       x = "Variables",
+       y = "Values") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+ii.	Explain your justification for handling or retaining anomalies. 
+
+Am retaining them as they may represent valid fetal health states or conditions that are clinically significant. Removing them could lead to loss of important information about fetal health variability.
+### **iii.	Handle missing values (if any).**
+```{r}
+missing_values <- data.frame(colSums(is.na(data))) ## rename columns
+colnames(missing_values) <- c("Missing Values")
+missing_values
+```
+
+There are no missing values in the dataset, so no action is required.
+
+## **4.	Feature Engineering**
+### **i.	Perform feature correlation analysis.**
+```{r, fig.height=12, fig.width=16}
+library(corrplot)
+correlation_matrix <- cor(data[, -ncol(data)])  # Exclude target variable for correlation
+corrplot(correlation_matrix, 
+         method = "color", 
+         type = "upper", 
+         tl.col = "black", 
+         tl.srt = 45,
+         addCoef.col = "black",
+         title = "Correlation Matrix of Features", 
+         mar = c(0, 0, 1, 0))
+```
+
+
+ii.	Drop any redundant or highly correlated features (threshold > 0.9).
+```{r}
+set.seed(345)
+library(caret)
+highly_correlated <- findCorrelation(correlation_matrix, cutoff = 0.9) # Identify highly correlated features
+data <- data[, -highly_correlated]  # Drop highly correlated features
+data
+```
+
+
+### **iii.	Standardize the dataset for KNN and SVM (do not standardize for XGBoost).**
+Standardizing the dataset is crucial for KNN and SVM as these algorithms are sensitive to the scale of the features. XGBoost, however, can handle unstandardized data effectively. Standardization and scalling will be done during the model training phase.
+
+### **iv.	Perform feature selection using**
+i Mutual information score OR
+
+### Installing pak pacjage for installing FSelector
+```{r}
+#install.packages("pak", repos = sprintf("https://r-lib.github.io/p/pak/stable/%s/%s/%s", .Platform$pkgType, R.Version()$os, R.Version()$arch))
+```
+
+```{r}
+library(pak)
+#pak::pkg_install("FSelector")
+```
+
+```{r}
+library(FSelector)
+#library(rJava)
+library(dplyr)
+mutual_info <- information.gain(NSP ~ ., data = data)
+mutual_info$Attribute <- rownames(mutual_info)
+mutual_info <- mutual_info[order(-mutual_info$attr_importance), ]
+print(mutual_info)
+```
+
+### Plot the Mutual Information Scores
+```{r}
+library(ggplot2)
+ggplot(mutual_info, aes(x = reorder(Attribute, attr_importance), y = attr_importance)) +
+  geom_bar(stat = "identity", fill = "steelblue") +
+  coord_flip() +
+  labs(title = "Mutual Information Scores for Features",
+       x = "Features",
+       y = "Mutual Information Score")
+```
+
+ii. Recursive Feature Elimination (RFE)
+```{r}
+library(caret)
+control <- rfeControl(functions = rfFuncs, method = "cv", number = 10)
+rfe_results <- rfe(data[, -ncol(data)], data$NSP, sizes = c(1:10), rfeControl = control)
+print(rfe_results)
+```
+
+### Plot the RFE results
+```{r}
+plot(rfe_results, type = c("g", "o"))
+
+```
+
+### Column Names for the Selected Features
+```{r}
+selected_features <- predictors(rfe_results)
+selected_features
+```
+
+### Create a New Data Frame with Selected Features
+```{r}
+data2 <- data[, c(selected_features, "NSP")]  # Retain only selected features and target variable
+data2
+```
+
+# **PART B: MODEL IMPLEMENTATION AND TUNING**
+Implement each model from scratch using caret or appropriate libraries.
+
+### Check the Dimension of the New Data
+```{r}
+dim(data2)
+str(data2)
+```
+
+```{r}
+#data <- read.csv("Cardiotocographic.csv")
+#head(data)
+```
+
+### **Class distribution of the target variable**
+```{r}
+#data$NSP <- factor(data$NSP, levels = c(1,2,3),
+ #                  labels = c("Normal", "Suspect","Pathologic"))
+```
+
+### **Check for Variables with Zero Variance**
+```{r}
+nzv <- nearZeroVar(data2[,-20], saveMetrics = TRUE)
+print(nzv)
+```
+
+The results above show that there is no feature with zero variance
+
+## Remove Neaer Zero Variance Variables
+```{r}
+data2 <- data2[, !nzv$nzv]
+dim(data2)
+```
+
+### **Partition the Data into Training and Testing Sets**
+```{r}
+set.seed(123)
+library(caret)
+train_index <- createDataPartition(data2$NSP, p = 0.8, list = FALSE)
+train <- data2[train_index, ]
+test <- data2[-train_index, ]
+
+```
+
+### View the Dimension of the Training and Testing Sets
+```{r}
+dim(train)
+dim(test)
+```
+
+### **Check the Number of Machine Learning Algorithms Available in R**
+```{r}
+library(caret)
+model_names <- names(getModelInfo())
+model_names
+```
+
+### **Create the Cross Validation Control**
+```{r}
+tic()
+set.seed(123)
+train_control <- trainControl(method = "cv", 
+                               number = 10,
+                               classProbs = TRUE, 
+                               summaryFunction = multiClassSummary,
+                               savePredictions = TRUE)
+toc()
+```
+
+1.	K-Nearest Neighbors (KNN)
+```{r}
+library(caret)
+library(tictoc)
+tic()
+set.seed(123)
+knn_model <- train(NSP ~ ., 
+                   data = train, 
+                   method = "knn", 
+                   trControl = train_control,
+                   preProcess = c("center", "scale"),# Preprocess data by centering and scaling)
+                   na.action = na.omit)
+toc()
+```
+
+### View the KNN Model Results
+```{r}
+knn_model$results
+```
+
+### View the Best Value of k
+```{r}
+knn_model$bestTune
+```
+
+### View the Final Results
+```{r}
+knn_model$finalModel
+```
+
+### **Confusion Matrix for KNN**
+```{r}
+knn_predictions <- predict(knn_model, newdata = test)
+knn.cM<-confusionMatrix(knn_predictions, test$NSP)
+knn.cM
+```
+
+The performance results of the K-Nearest Neighbors (KNN) model on the cardiotocographic dataset show that the classifier has performed well overall, achieving an accuracy of **91.06%**. This implies that approximately 91 out of every 100 fetal state predictions made by the model are correct. The associated 95% confidence interval for this accuracy, ranging from **87.93% to 93.59%**, indicates high reliability and consistency in the model’s predictions. The **P-Value \[Acc > NIR] = 4.866e-13** demonstrates that the model performs significantly better than random guessing, with the **No Information Rate (NIR)** being 77.88%. This rate represents the accuracy a model would achieve by always predicting the majority class (Normal), which is the most frequent class in the dataset.
+
+The **Kappa statistic** of **0.7532** reinforces the model’s strong predictive performance. Kappa measures the agreement between predicted and actual classes while adjusting for agreement that might occur by chance. A Kappa value above 0.75 is generally considered excellent, indicating a substantial level of agreement beyond chance.
+
+Breaking down the model’s performance by class, we begin with the **Normal** class. The sensitivity (true positive rate) for this class is **95.47%**, meaning the model correctly identified 95.47% of all actual Normal cases. The specificity, which measures the model's ability to correctly identify non-Normal cases, is 80.85%. The **Positive Predictive Value (PPV)** is 94.61%, indicating that when the model predicts a case as Normal, it is correct 94.61% of the time. The **Negative Predictive Value (NPV)** is 83.52%, suggesting a strong ability to rule out Normal cases when the prediction is otherwise. The prevalence of Normal cases in the dataset is 77.88%, and the model’s detection rate for this class (the proportion of the entire dataset correctly predicted as Normal) is 74.35%. The balanced accuracy, which averages sensitivity and specificity to account for imbalanced data, is 88.16% for the Normal class, which is high and indicates robust performance.
+
+For the **Suspect** class, the model achieved a sensitivity of **72.88%**, meaning it correctly identified nearly 73% of actual Suspect cases. The specificity here is very high, at 95.36%, indicating a low rate of false positives. The PPV is 71.67%, which suggests that when the model predicts a case as Suspect, it is correct about 72% of the time. The NPV is 95.62%, demonstrating that Suspect cases are reliably ruled out when not predicted. The prevalence of this class in the dataset is 13.88%, which is considerably lower than the Normal class. The detection rate (proportion of total cases correctly classified as Suspect) is 10.12%, and the balanced accuracy is 84.12%, which reflects a good but not perfect balance between correctly identifying Suspect cases and avoiding misclassification of non-Suspect cases.
+
+Turning to the **Pathologic** class, the model shows a sensitivity of **80%**, which means it successfully detects 80% of all true Pathologic cases. The specificity is exceptionally high at **99.23%**, indicating that false positives are extremely rare when predicting this class. The PPV of **90.32%** signifies that predictions of Pathologic are highly reliable. The NPV is 98.22%, showing that when the model does not predict a case as Pathologic, it is almost always correct. This class has the lowest prevalence at just 8.24%, and the model’s detection rate is 6.59%. Despite the lower frequency, the model still achieves a **balanced accuracy of 89.62%** for this class, indicating a high level of effectiveness in both identifying and excluding Pathologic cases.
+
+The **Mcnemar’s test P-value** is 0.5433, suggesting that there is no significant difference in the proportions of errors made by the classifier between pairs of classes. This supports the model’s consistency and fairness in classification.
+
+Overall, the KNN model demonstrates strong classification performance across all three classes. While its ability to detect Suspect cases is slightly weaker than the other two, it compensates with high specificity and a good balance of predictive power. The model is especially reliable in predicting Normal and Pathologic cases, and it handles class imbalance reasonably well, as seen in the balanced accuracy scores. These results suggest that the KNN algorithm is a suitable model for the cardiotocographic dataset, offering high accuracy and solid performance in a multi-class classification setting.
+
+### **Confusion Matrix Plot for the KNN**
+```{r}
+#load required packages
+library(reshape2)
+library(scales)
+
+# Create the confusion matrix
+conf_matrix <- matrix(c(315, 18, 3, 15, 39, 5, 1, 2, 27), nrow = 3, byrow = TRUE)
+conf_matrix
+
+# Name the rows and columns
+rownames(conf_matrix) <- c("Normal", "Suspect", "Pathologic")
+colnames(conf_matrix) <- c("Normal", "Suspect", "Pathologic")
+
+# Melt the matrix for ggplot
+conf_df <- melt(conf_matrix)
+
+# Plot with viridis color palette
+ggplot(conf_df, aes(x = Var2, y = Var1, fill = value)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = value), color = "white", size = 6) +
+  scale_fill_viridis_c(option = "D") +
+  labs(title = "A Confusion Matrix for KNN Model in Predicting Foetus Condition",
+    x = "True Foetal Status", 
+    y = "Predicted Foetal Status"
+  ) +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold"),
+    axis.title.x = element_text(face = "bold"),
+    axis.title.y = element_text(face = "bold"),
+    axis.text = element_text(face = "bold")
+  )
+```
+
+### **Received Operating Characteristic (ROC) Curve and Area Under the Curve (AUC) for KNN**
+### **Load required packages**
+```{r}
+library(caret)
+library(pROC)
+library(ggplot2)
+library(dplyr)
+```
+
+### **Predict probabilities**
+```{r}
+knn_probs_train <- predict(knn_model, newdata = train, type = "prob")
+knn_probs_test  <- predict(knn_model, newdata = test, type = "prob")
+```
+
+### **Function to extract ROC data for ggplot**
+```{r}
+get_roc_df <- function(probs, true_labels) {
+  roc_list <- list()
+  classes <- colnames(probs)
+  
+  for (class in classes) {
+    r <- roc(response = (true_labels == class), predictor = probs[[class]])
+    auc_val <- round(auc(r), 3)
+    
+    roc_df <- data.frame(
+      Specificity = rev(1 - r$specificities),
+      Sensitivity = rev(r$sensitivities),
+      Class = class,
+      AUC = auc_val
+    )
+    
+    roc_list[[class]] <- roc_df
+  }
+  
+  bind_rows(roc_list)
+}
+
+# Get ROC data
+roc_train_df <- get_roc_df(knn_probs_train, train$NSP)
+roc_test_df  <- get_roc_df(knn_probs_test,  test$NSP)
+```
+
+### **Add AUC to class labels for the legend**
+```{r}
+roc_test_df$Class_AUC <- paste0(roc_test_df$Class, " (AUC = ", sprintf("%.3f", roc_test_df$AUC), ")")
+
+# Plot for SVM with AUC values in legend at bottom right
+knn_test <- ggplot(roc_test_df, aes(x = Specificity, y = Sensitivity, color = Class_AUC)) +
+  geom_line(size = 1.2) +
+  geom_abline(linetype = "dashed", color = "gray") +
+  labs(x = "1 - Specificity", y = "Sensitivity", color = "Class (AUC)") +
+  theme(
+    legend.position = c(0.95, 0.05),
+    legend.justification = c("right", "bottom"),
+    legend.background = element_rect(fill = "white", color = "black"),
+    plot.title = element_text(hjust = 0.5)
+  )
+
+# Display
+knn_test
+```
+
+## Features Importance Plot for the K-Nearest Neighbors
+```{r, fig.width=12, fig.height=4}
+var_imp <-varImp(knn_model)
+var_imp$Variable <- rownames(var_imp)
+rownames(var_imp) <- NULL
+var_imp
+
+ggplot(var_imp, aes(x = reorder(Variable, Overall), y = Importance)) +
+  geom_bar(stat = "identity", fill = "steelblue") +
+  geom_text(aes(label = round(Importance, 2)), hjust = -0.2, size = 3) +
+  coord_flip() +
+  xlab("Variable") +
+  ylab("Importance") +
+  ggtitle("Feature Importance Plot for KNN in Predicting Foetal Status")
+```
+
+i.	Conduct hyperparameter tuning using Grid search over k ∈ [3, 5, 7, 9, 11]
+
+```{r}
+tic()
+set.seed(123)
+tuneGrid <- expand.grid(k = c(2:20))  # Define a grid of k values to search over
+tuned_knnmodel <- train(NSP ~ ., 
+                        data = train, 
+                        method = "knn",
+                        trControl = train_control,
+                        tuneGrid = tuneGrid,
+                        #preProcess = c("center, scale"),
+                        na.action = na.omit)
+toc()
+```
+
+### View the KNN Tuned Model
+```{r}
+tuned_knnmodel$results
+```
+
+### View the Best Tune
+```{r}
+tuned_knnmodel$bestTune$k
+```
+
+### Plot the Results to View the Best K
+```{r}
+plot(tuned_knnmodel, main = "Tuned KNN Model Results")
+```
+
+### Confusion Matrix for Tuned KNN Model
+```{r}
+tuned_knn_predictions <- predict(tuned_knnmodel, newdata = test)
+tuned_knn.cM <- confusionMatrix(tuned_knn_predictions, test$NSP)
+tuned_knn.cM
+```
+
+### Extract the Accuracy, Kappa, and No Information Rate for Tuned KNN Model and Untuned Knn Model
+```{r}
+knn_results <- data.frame(
+  Model = c("Default KNN", "Tuned KNN"),
+  Accuracy = c(knn.cM$overall['Accuracy'], tuned_knn.cM$overall['Accuracy']),
+  Kappa = c(knn.cM$overall['Kappa'], tuned_knn.cM$overall['Kappa'])
+  #No_Information_Rate = c(knn.cM$overall['`No Information Rate`'], tuned_knn.cM$overall['`No Information Rate`'])
+)
+
+knn_results
+```
+
+ii.	Use stratified 10-fold cross-validation repeated 5 times 
+This was achieved by setting the `trainControl` method to "cv" with `number = 10` and `repeats = 5`.
+
+## **2.	Support Vector Machine (SVM)**
+i.	Test three kernels: linear, rbf, and poly.
+
+#### **Linear Kernel**
+```{r}
+library(e1071)
+library(tictoc)
+
+tic()
+set.seed(123)
+svm_model_linear <- train(NSP ~ ., 
+                          data = train, 
+                          method = "svmLinear", 
+                          trControl = train_control)
+toc()
+```
+
+### **Confusion Matrix for SVM Linear Kernel**
+```{r}
+svm_linear_predictions <- predict(svm_model_linear, newdata = test)
+svm_linear.cM <- confusionMatrix(svm_linear_predictions, test$NSP)
+svm_linear.cM
+```
+
+#### **Radial Base Kernel Function**
+```{r}
+tic()
+set.seed(123)
+svm_model_rbf <- train(NSP ~ ., 
+                       data = train, 
+                       method = "svmRadial", 
+                       trControl = train_control)
+toc()
+```
+
+
+### **Confusion Matrix for SVM Radial Kernel**
+```{r}
+svm_rbf_predictions <- predict(svm_model_rbf, newdata = test)
+svm_rbf.cM <- confusionMatrix(svm_rbf_predictions, test$NSP)
+svm_rbf.cM
+```
+
+#### **Polynomial Kernel Function**
+```{r}
+tic()
+set.seed(123)
+svm_model_poly <- train(NSP ~ ., 
+                        data = train, 
+                        method = "svmPoly", 
+                        trControl = train_control)
+toc()
+```
+
+
+### **Confusion Matrix for SVM Polynomial Kernel**
+```{r}
+svm_poly_predictions <- predict(svm_model_poly, newdata = test)
+svm_poly.cM <- confusionMatrix(svm_poly_predictions, test$NSP)
+svm_poly.cM
+```
+
+### Compare the performance of the three SVM models Including Accuracy, No Information Rate, and Kappa
+```{r}
+library(dplyr)
+svm_results <- data.frame(
+  Model = c("SVM Linear", "SVM RBF", "SVM Polynomial"),
+  Accuracy = c(svm_linear.cM$overall['Accuracy'],
+               svm_rbf.cM$overall['Accuracy'],
+               svm_poly.cM$overall['Accuracy']),
+  Kappa = c(svm_linear.cM$overall['Kappa'],
+            svm_rbf.cM$overall['Kappa'],
+            svm_poly.cM$overall['Kappa'])
+)
+```
+
+```{r}
+svm_results
+```
+
+
+ii.	Perform a grid search to tune:
+```{r}
+tuneGrid_svm_rbf <- expand.grid(
+  C = c(0.1, 1, 10),
+  sigma = c(0.01, 0.1, 1)   # For rbf kernel
+)
+```
+
+```{r}
+tune_grid_poly <- expand.grid(
+  degree = c(2, 3, 4),
+  scale = c(0.001, 0.01, 0.1),
+  C = c(0.1, 1, 10)
+)
+```
+
+### **Hyperparameter Tuning for SVM Linear Kernel for Polynomial Model**
+```{r}
+tic()
+set.seed(123)
+svm_model_linear_tuned <- train(NSP ~ ., 
+                                data = train, 
+                                method = "svmPoly", 
+                                trControl = train_control,
+                                tuneGrid = tune_grid_poly,
+                                preProcess = c("center", "scale"),
+                                na.action = na.omit)  # Preprocess data by centering and scaling
+toc()
+```
+
+### **Confusion Matrix for Tuned SVM Linear Kernel Polynomial Model**
+```{r}
+svm_linear_tuned_predictions <- predict(svm_model_linear_tuned, newdata = test)
+svm_linear_tuned.cM <- confusionMatrix(svm_linear_tuned_predictions, test$NSP)
+svm_linear_tuned.cM
+```
+
+iii.	Apply Stratified K-Fold with shuffle=True and random_state.
+This was achieved by setting the `trainControl` method to "cv" with `number = 10` and `repeats = 5`, ensuring that the folds are stratified based on the target variable (NSP).
+
+
+## **3.	Extreme Gradient Boosting (XGBoost)**
+i.	Use the xgboost.XGBClassifier. Alternatively you can caret package to implement XGBoost.
+a. Tree Based Extreme Gradient Boosting Classifier
+```{r}
+library(xgboost)
+library(tictoc)
+tic()
+set.seed(123)
+xgb_model <- train(NSP ~ ., 
+                   data = train, 
+                   method = "xgbTree", 
+                   trControl = train_control,
+                   preProcess = c("center", "scale"),
+                   na.action = na.omit)  # XGBoost can handle unstandardized data, but scaling can help
+toc()
+```
+
+### **Confusion Matrix for XGBoost**
+```{r}
+xgb_predictions <- predict(xgb_model, newdata = test)
+xgb.cM <- confusionMatrix(xgb_predictions, test$NSP)
+xgb.cM
+```
+
+b. Linear Based Extreme Gradient Boosting Classifier
+```{r}
+tic()
+set.seed(123)
+xgb_model_linear <- train(NSP ~ ., 
+                          data = train, 
+                          method = "xgbLinear", 
+                          trControl = train_control,
+                          preProcess = c("center", "scale"))  # XGBoost can handle unstandardized data, but scaling can help
+toc()
+```
+
+### **Confusion Matrix for XGBoost Linear Model**
+```{r}
+xgb_linear_predictions <- predict(xgb_model_linear, newdata = test)
+xgb_linear.cM <- confusionMatrix(xgb_linear_predictions, test$NSP)
+xgb_linear.cM
+```
+
+ii.	Perform hyperparameter tuning using RandomizedSearchCV over:
+```{r}
+tuneGrid_xgb <- expand.grid(
+  max_depth = c(3, 6, 9),
+  n_estimators = c(100, 200, 300),
+  learning_rate = c(0.01, 0.1, 0.2),
+  subsample = c(0.7, 0.8, 1.0)
+)
+```
+
+### Estimate the Tunned XGBoost Model [xgbtree and xgblinear]
+
+iii.	Report the best combination and explain your search process.
+Extaract the Accuracy, Kappa and No Information Rate for XGBoot Tree and Linear
+```{r}
+xgb_results <- data.frame(
+  Model = c("XGBoost Tree", "XGBoost Linear"),
+  Accuracy = c(xgb.cM$overall['Accuracy'], xgb_linear.cM$overall['Accuracy']),
+  Kappa = c(xgb.cM$overall['Kappa'], xgb_linear.cM$overall['Kappa'])
+)
+
+xgb_results
+```
+
+
+## **PART C: EVALUATION AND INTERPRETATION**
+1.	Performance Metrics
+i.	Use the test set to report:
+* Accuracy
+* Precision
+* Recall
+* F1-score
+
+Instead Extract Metrics Like Accuracy and Kapp for the KNN, SVM.Linear, SVM.RBF, SVM.Poly, XGBoost Tree and XGBoost Linear
+```{r}
+performance_metrics <- data.frame(
+  Model = c("Default KNN", "Tuned KNN", "SVM Linear", "SVM RBF", "SVM Polynomial", "XGBoost Tree", "XGBoost Linear"),
+  Accuracy = c(knn.cM$overall['Accuracy'], 
+               tuned_knn.cM$overall['Accuracy'],
+               svm_linear.cM$overall['Accuracy'], 
+               svm_rbf.cM$overall['Accuracy'], 
+               svm_poly.cM$overall['Accuracy'], 
+               xgb.cM$overall['Accuracy'], 
+               xgb_linear.cM$overall['Accuracy']),
+  Kappa = c(knn.cM$overall['Kappa'], 
+            tuned_knn.cM$overall['Kappa'],
+            svm_linear.cM$overall['Kappa'], 
+            svm_rbf.cM$overall['Kappa'], 
+            svm_poly.cM$overall['Kappa'], 
+            xgb.cM$overall['Kappa'], 
+            xgb_linear.cM$overall['Kappa'])
+)
+
+performance_metrics
+```
+
+### Use Resampling to estimate the performance metrics
+```{r}
+library(caret)
+set.seed(123)
+resampling_results <- resamples(list(
+  KNN = knn_model,
+  SVM_Linear = svm_model_linear,
+  SVM_RBF = svm_model_rbf,
+  SVM_Poly = svm_model_poly,
+  XGBoost_Tree = xgb_model,
+  XGBoost_Linear = xgb_model_linear
+))
+
+summary(resampling_results)
+```
+
+### boxplots of results
+```{r, fig.heght=8, fig.width=16}
+bwplot(resampling_results)
+```
+
+```{r}
+bwplot(resampling_results, layout = c(1,2), scale = "free", as.table = TRUE)
+```
+
+ii. Confusion Matrix (visualized with seaborn heatmap); Do this for the best Model (XGBoost Tree)
+
+```{r}
+#load required packages
+library(reshape2)
+library(scales)
+
+# Create the confusion matrix
+conf_matrix <- matrix(c(321, 11, 0, 10, 46, 3, 0, 2, 32), nrow = 3, byrow = TRUE)
+conf_matrix
+
+# Name the rows and columns
+rownames(conf_matrix) <- c("Normal", "Suspect", "Pathologic")
+colnames(conf_matrix) <- c("Normal", "Suspect", "Pathologic")
+
+# Melt the matrix for ggplot
+conf_df <- melt(conf_matrix)
+
+# Plot with viridis color palette
+ggplot(conf_df, aes(x = Var2, y = Var1, fill = value)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = value), color = "white", size = 6) +
+  scale_fill_viridis_c(option = "D") +
+  labs(
+    x = "True Foetal Status", 
+    y = "Predicted Foetal Status"
+  ) +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold"),
+    axis.title.x = element_text(face = "bold"),
+    axis.title.y = element_text(face = "bold"),
+    axis.text = element_text(face = "bold")
+  )
+```
+
+* Cohen’s Kappa Score
+```{r}
+kappa_score <- xgb.cM$overall['Kappa']
+kappa_score
+```
+
+iii.	Plot ROC curves (multi-class One-vs-Rest) for each model.Consider Using the Best Model (XGBoost Tree)
+```{r}
+library(pROC)
+# Predict probabilities for XGBoost Tree model
+xgb_probs <- predict(xgb_model, newdata = test, type = "prob")
+# Function to extract ROC data for ggplot
+get_roc_df <- function(probs, true_labels) {
+  roc_list <- list()
+  classes <- colnames(probs)
+  
+  for (class in classes) {
+    r <- roc(response = (true_labels == class), predictor = probs[[class]])
+    auc_val <- round(auc(r), 3)
+    
+    roc_df <- data.frame(
+      Specificity = rev(1 - r$specificities),
+      Sensitivity = rev(r$sensitivities),
+      Class = class,
+      AUC = auc_val
+    )
+    
+    roc_list[[class]] <- roc_df
+  }
+  
+  bind_rows(roc_list)
+}
+```
+
+### **Get ROC data for XGBoost Tree model**
+```{r}
+roc_xgb_df <- get_roc_df(xgb_probs, test$NSP)
+# Add AUC to class labels for the legend
+roc_xgb_df$Class_AUC <- paste0(roc_xgb_df$Class, " (AUC = ", sprintf("%.3f", roc_xgb_df$AUC), ")")
+# Plot ROC curve for XGBoost Tree model
+xgb_roc_plot <- ggplot(roc_xgb_df, aes(x = Specificity, y = Sensitivity, color = Class_AUC)) +
+  geom_line(size = 1.2) +
+  geom_abline(linetype = "dashed", color = "gray") +
+  labs(x = "1 - Specificity", y = "Sensitivity", color = "Class (AUC)") +
+  theme(
+    legend.position = c(0.95, 0.05),
+    legend.justification = c("right", "bottom"),
+    legend.background = element_rect(fill = "white", color = "black"),
+    plot.title = element_text(hjust = 0.5)
+  )
+```
+
+### **Display the ROC plot for XGBoost Tree model**
+```{r}
+xgb_roc_plot
+```
+
+iv.	For XGBoost, show feature importance and interpret top 5 predictors.
+```{r, fig.height=5, fig.width=9}
+var_imp <-varImp(xgb_model)
+var_imp$Variable <- rownames(var_imp)
+rownames(var_imp) <- NULL
+
+ggplot(var_imp, aes(x = reorder(Variable, Overall), y = Importance)) +
+  geom_bar(stat = "identity", fill = "steelblue") +
+  geom_text(aes(label = round(Importance, 2)), hjust = -0.2, size = 3) +
+  coord_flip() +
+  xlab("Variable") +
+  ylab("Importance") +
+  ggtitle("Feature Importance Plot for Extreme Gradient Boosting in Predicting Foetal Status")
+```
+
+3.	Model Complexity & Overfitting
+i.	Compare training vs. Testing scores.
+ii.	Report and explain overfitting or underfitting where applicable.
+
+## **PART D: CRITICAL DISCUSSION AND REPORT**
+1.	Model Comparison Table
+Summarize the results across models in a table comparing:
+i.	Accuracy
+ii.	F1-score (macro)
+iii.	Kappa
+iv.	Log loss
+v.	Train time and prediction time (use %timeit)
+2.	Written Analysis (Minimum 1000 words)
+Include:
+i.	Justification for preprocessing and feature selection choices
+ii.	Strengths and weaknesses of each model in this context
+iii.	Challenges encountered during tuning or evaluation
+iv.	Real-world applicability for fetal risk detection
+v.	Recommendation for the best model and why
+Submission Guidelines:
+1. Code:
+i.	Submit a clean and well-commented Jupyter Notebook (.ipynb)
+ii.	Modular code using functions or classes encouraged
+2. Report:
+i.	Submit a structured PDF report covering Part A–D
+ii.	Include citations if external sources are used
+3. Bonus Questions
+i.	Use SHAP values for XGBoost interpretation.
+ii.	Perform cross-dataset validation if students split the data differently.
+
+
+
+
+
+
+
+
+

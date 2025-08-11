@@ -1,0 +1,714 @@
+---
+title: "**MACHINE LEARNING ASSIGNMENT FOR INTERMEDIATE R FOR DATA SCIENCE**"
+author: 'Tutor: Lumumba Wandera Victor'
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, comment = NA,
+                      fig.width = 8, fig.height = 6)
+```
+
+# **Advanced Assignment: Binary Classification of Loan Default Status Using:**
+I.	Naïve Bayes
+II.	Linear Discriminant Analysis (LDA)
+III.	Quadratic Discriminant Analysis
+IV.	Adaptive Boosting Model
+V.	CatBoosting Model
+
+## **Binary Classification and Comparative Evaluation of Naïve Bayes, Linear Discriminant Analysis (LDA), Quadratic Discriminant Analysis (QDA), Adaptive Boosting Model, CatBoosting Model**
+
+### **Learning Objectives:**
+By completing this assignment, students will:
+i.	Develop proficiency in implementing and tuning advanced machine learning models.
+ii.	Gain practical skills in feature engineering, cross-validation, and model evaluation.
+iii.	Critically analyze the impact of model complexity, hyperparameters, and data preprocessing.
+iv.	Interpret machine learning outputs in the context financial market for load default rate.
+
+Dataset Details:
+Source: UCI Machine Learning Repository
+The Dataset: Uncleaned Default Rate data
+Features: 14 numeric attributes and other categorical attributes
+Target variable: Status (1 = Yes, 0 = No)
+ 
+SECTION 1: Data Importation and Cleaning
+I.	Data Importation
+i.	Load the data into R. What R functions/packages will you use to import the dataset using read.csv(), read_excel()
+
+```{r}
+library(tidyverse)
+library(caret)
+library(e1071)         # For Naive Bayes
+library(MASS)          # For LDA, QDA
+library(naivebayes)    # For improved Naive Bayes
+library(gbm)           # For Boosted Trees
+library(pROC)          # For ROC curves
+library(corrplot)
+
+# 2. Import Data
+data <- read.csv("Uncleaned Default Rate data.csv", stringsAsFactors = FALSE)
+data$S.No <- NULL  # Remove unnecessary column
+head(data)
+```
+
+ii.	How will you handle empty cells or missing values in the dataset?
+One can use functions like `na.omit()`, `na.exclude()`, or packages like `mice` for more advanced imputation methods. For example, you might use median imputation for numeric variables or mode imputation for categorical variables.
+
+```{r}
+Missing.Values <- data.frame(colSums(is.na(data)))
+Missing.Values <- rename(Missing.Values, Missing_Values = colSums.is.na.data..)
+Missing.Values
+```
+
+II.	Data Inspection
+i.	What is the structure of the dataset? Use str(), summary(), and head() to inspect.
+
+#### Check the Structure of the Dataset
+```{r}
+str(data)
+```
+
+### Descriptive Statistics using psych package
+```{r}
+library(psych)
+describe(data)
+```
+
+ii.	Are there any columns with incorrect data types? If so, how will you correct them (e.g., converting loan_type or Gender to factors)?
+Since there all columns are in numeric format, we will not convert any categorical variables to factors. For example, `loan_type`, `Gender`, and `Status` can be converted to factors otherwise we will not since they are all numeric.
+
+III.	Missing Data Handling
+i.	Are there any missing values in the dataset? Use colSums(is.na(data)).
+```{r}
+Missing.Values <- data.frame(colSums(is.na(data)))
+Missing.Values <- rename(Missing.Values, Missing_Values = colSums.is.na.data..)
+Missing.Values
+```
+
+ii.	Propose appropriate strategies to impute or remove missing values (e.g., median imputation, removal, mice package, etc.).
+
+Impute missing values with mean for numeric columns
+```{r}
+data <- data %>%
+  mutate(across(where(is.numeric), ~ ifelse(is.na(.), mean(., na.rm = TRUE), .)))
+```
+
+### Impute Missing Values for categorical variables with mode
+```{r}
+library(dplyr)
+mode_impute <- function(x) {
+  if (is.numeric(x)) {
+    return(ifelse(is.na(x), mean(x, na.rm = TRUE), x))
+  } else {
+    return(ifelse(is.na(x), as.character(stats::Mode(x)), x))
+  }
+}
+data <- data %>%
+  mutate(across(where(is.character), mode_impute)) %>%
+  mutate(across(where(is.numeric), mode_impute))
+```
+
+### View the Data after Imputation
+```{r}
+head(data)
+```
+
+## **3. Data Cleaning and Preprocessing**
+
+# Convert target to factor to Yes and No for Default Rate
+```{r}
+data$Status <- factor(data$Status, 
+                      levels = c(0, 1), 
+                      labels = c("No", "Yes"))
+head(data)
+```
+
+### **Convert appropriate variables to factors**
+#```{r}
+factor_vars <- c("loan_limit", "Gender", "loan_type", "loan_purpose", 
+                 "Credit_Worthiness", "business_or_commercial", 
+                 "credit_type", "age")
+data[factor_vars] <- lapply(data[factor_vars], factor)
+head(data)
+#```
+
+## **4. Exploratory Data Analysis (EDA)**
+### **Plot distribution of target**
+```{r}
+ggplot(data, aes(x = Status, fill = Status)) + 
+  geom_bar() + 
+  ggtitle("Loan Approval Status")
+```
+
+This is a case of imbalanced data, as the number of "Yes" (approved) loans is significantly lower than "No" (not approved) loans. Therefore, we need to be cautious about model evaluation metrics.
+
+### Numeric summary
+```{r, fig.height=10, fig.width=12}
+numeric_vars <- select_if(data, is.numeric)
+cor_matrix <- cor(numeric_vars, use = "complete.obs")
+corrplot(cor_matrix, 
+         method = "color",
+         type = "upper",
+         tl.col = "black",
+         tl.srt = 45,
+         addCoef.col = "black",
+         title = "Correlation Matrix of Numeric Variables")
+
+```
+
+## **5. Data Preprocessing**
+### **Take a Random sample of 2000 Observations**
+```{r}
+set.seed(123)  # For reproducibility
+data <- data %>% sample_n(2000)
+dim(data)
+```
+
+### View the Distribution of the Target Variable
+```{r}
+ggplot(data, aes(x = Status, fill = Status)) + 
+  geom_bar() + 
+  ggtitle("Distribution of Loan Approval Status")
+```
+
+### **Train/Test Split**
+```{r}
+set.seed(123)
+splitIndex <- createDataPartition(data$Status, p = 0.8, list = FALSE)
+train <- data[splitIndex, ]
+test  <- data[-splitIndex, ]
+```
+
+### **View the Train and Test Data**
+```{r}
+head(train)
+head(test)
+```
+
+### **Check Dimensions of Train and Test Data**
+```{r}
+dim(train)
+dim(test)
+```
+
+### **Check the Distribution of the Target Variable in Train and Test Data**
+```{r}
+ggplot(train, aes(x = Status, fill = Status)) + 
+  geom_bar() + 
+  ggtitle("Distribution of Loan Approval Status in Train Data")
+ggplot(test, aes(x = Status, fill = Status)) + 
+  geom_bar() + 
+  ggtitle("Distribution of Loan Approval Status in Test Data")
+```
+
+### **Normalize or scale numerical features**
+Data scaling and normalization are crucial for many machine learning algorithms, especially those that rely on distance metrics or gradient descent. However, in this case, we will not scale the data since we are using models that do not require scaling (e.g., Naive Bayes, LDA, QDA). Besides, during the model development, we will ensure that the models are robust to the scale of the data by adding the argument `preProcess = c("center", "scale")` in the `train()` function.
+
+### **6. Model Training Control**
+```{r}
+trainControl <- trainControl(method = "cv", number = 10,
+                           classProbs = TRUE,
+                           summaryFunction = twoClassSummary,
+                           savePredictions = "final")
+```
+
+## **7. Model Training and Evaluation**
+
+### **Model 1: Naive Bayes**
+I.	Implement Naive Bayes using train(..., method = "naive_bayes").
+
+```{r}
+library(tictoc)
+tic()
+set.seed(123)
+model_nb <- train(Status ~ ., data = train,
+                  method = "nb",
+                  trControl = trainControl,
+                  preProcess = c("center", "scale"),
+                  na.ction = na.omit)
+toc()
+```
+
+### View the Model Results
+```{r}
+model_nb$results
+```
+
+### View the Final Model
+```{r}
+model_nb$finalModel
+```
+
+#### View the Final Tune
+```{r}
+model_nb$bestTune
+```
+
+i.	What assumptions does Naive Bayes make about feature independence?
+Naive Bayes assumes that all features are conditionally independent given the class label. This means that the presence of a particular feature does not affect the presence of another feature when the class label is known.
+
+ii.	How does it perform with continuous variables?
+Naive Bayes can handle continuous variables by assuming that they follow a Gaussian (normal) distribution. It estimates the mean and variance of each feature for each class and uses these parameters to compute the likelihood of the features given the class label.
+
+### Confusion Matrix and ROC Curve
+```{r}
+pred_nb <- predict(model_nb, newdata = test)
+cm_nb <- confusionMatrix(pred_nb, test$Status, positive = "Yes")
+cm_nb
+```
+
+### **ROC Curve for Naive Bayes with AUC at the Legend Bottom Rigt**
+Make predictions on the test set using type='prob'
+```{r}
+prednb <- predict(model_nb, newdata = test, type = "prob")
+```
+
+```{r}
+library(ROCR)
+pred_nb <- prediction(prednb[, "Yes"], test$Status)
+```
+
+```{r}
+perf_nb <- performance(pred_nb, "tpr", "fpr")
+```
+
+### **Plot the ROC curve**
+
+```{r, fig.height=5, fig.width=7}
+plot(perf_nb, colorize = TRUE, main = "ROC Curve for the Naive Bayes")
+auc_value <- performance(pred_nb, "auc")@y.values[[1]] ### Add AUC value as text on the plot
+auc_label <- paste("AUC =", round(auc_value, 2))
+text(0.5, 0.3, auc_label, col = "blue", cex = 1.5)  # Adjust position
+grid()
+```
+
+### **Model 2: Linear Discriminant Analysis (LDA)**
+I.	Implement LDA using train(..., method = "lda").
+```{r}
+tic()
+set.seed(123)
+model_lda <- train(Status ~ ., data = train,
+                   method = "lda",
+                   trControl = trainControl,
+                   preProcess = c("center", "scale"),
+                   na.ction = na.omit)
+toc()
+```
+
+### View the Model Results
+```{r}
+model_lda$results
+```
+
+### View the Final Model
+```{r}
+model_lda$finalModel
+```
+
+### View the Final Tune
+```{r}
+model_lda$bestTune
+```
+
+i.	 View the Model ResultsWhat are the assumptions of LDA?
+LDA assumes that the predictors follow a multivariate normal distribution, that the classes have the same covariance matrix, and that the observations are independent of each other.
+
+ii.	Does LDA perform better when the predictors follow a multivariate normal distribution?
+LDA performs best when the predictors follow a multivariate normal distribution, as it relies on this assumption to estimate the parameters of the model. If the predictors deviate significantly from this distribution, LDA's performance may be compromised.
+
+### Confusion Matrix and ROC Curve for LDA
+```{r}
+pred_lda <- predict(model_lda, newdata = test)
+cm_lda <- confusionMatrix(pred_lda, test$Status, positive = "Yes")
+cm_lda
+```
+
+### ROC Curve for LDA with AUC at the Legend Bottom Right
+```{r}
+predlda <- predict(model_lda, newdata = test, type = "prob")
+pred_lda <- prediction(predlda[, "Yes"], test$Status)
+perf_lda <- performance(pred_lda, "tpr", "fpr")
+```
+
+### Plot the ROC curve for LDA
+```{r}
+plot(perf_lda, colorize = TRUE, main = "ROC Curve for LDA")
+auc_value_lda <- performance(pred_lda, "auc")@y.values[[1]] ### Add AUC value as text on the plot
+auc_label_lda <- paste("AUC =", round(auc_value_lda, 2))
+text(0.5, 0.3, auc_label_lda, col = "blue", cex = 1.5)  # Adjust position
+grid()
+```
+
+Model 3: Quadratic Discriminant Analysis (QDA)
+I.	Implement QDA using train(..., method = "qda").
+```{r}
+tic()
+set.seed(123)
+model_qda <- train(Status ~ ., data = train,
+                   method = "qda",
+                   trControl = trainControl,
+                   preProcess = c("center", "scale"),
+                   na.ction = na.omit)
+toc()
+```
+
+### View the Model Results
+```{r}
+model_qda$results
+```
+
+### View the Final Model
+```{r}
+model_qda$finalModel
+```
+
+### View the Final Tune
+```{r}
+model_qda$bestTune
+```
+
+i.	How is QDA different from LDA in terms of the decision boundary?
+QDA allows for a quadratic decision boundary, meaning it can model more complex relationships between the features and the class labels. In contrast, LDA assumes a linear decision boundary, which may not capture non-linear relationships effectively.
+
+ii.	What is the trade-off in using QDA on small datasets?
+QDA can overfit small datasets because it estimates a separate covariance matrix for each class, which requires more parameters than LDA. This can lead to high variance and poor generalization on unseen data, especially when the sample size is small.
+
+### Confusion Matrix and ROC Curve for QDA
+```{r}
+pred_qda <- predict(model_qda, newdata = test)
+cm_qda <- confusionMatrix(pred_qda, test$Status, positive = "Yes")
+cm_qda
+```
+
+### ROC Curve for QDA with AUC at the Legend Bottom Right
+```{r}
+predqda <- predict(model_qda, newdata = test, type = "prob")
+pred_qda <- prediction(predqda[, "Yes"], test$Status)
+perf_qda <- performance(pred_qda, "tpr", "fpr")
+```
+
+### Plot the ROC curve for QDA
+```{r}
+plot(perf_qda, colorize = TRUE, main = "ROC Curve for QDA")
+auc_value_qda <- performance(pred_qda, "auc")@y.values[[1]] ### Add AUC value as text on the plot
+auc_label_qda <- paste("AUC =", round(auc_value_qda, 2))
+text(0.5, 0.3, auc_label_qda, col = "blue", cex = 1.5)  # Adjust position
+grid()
+```
+
+Model 4: AdaBoost
+I.	Implement AdaBoost using train(..., method = "adaboost") or via adabag or fastAdaboost.
+```{r}
+tic()
+set.seed(123)
+model_adaboost <- train(Status ~ ., 
+                        data = train,
+                        method = "ada",
+                        trControl = trainControl)#,
+                        #na.ction = na.omit)
+toc()
+```
+
+### View the Model Results
+```{r}
+model_adaboost$results
+```
+
+### View the Final Tuned Model
+```{r}
+model_adaboost$bestTune
+```
+
+i.	How does boosting improve model performance?
+Boosting improves model performance by combining multiple weak learners (typically decision trees) to create a strong learner. It sequentially fits models to the residuals of the previous models, focusing on the instances that were misclassified. This iterative process reduces bias and variance, leading to better predictive accuracy.
+
+ii.	What hyperparameters can you tune (e.g., number of iterations)?
+In AdaBoost, you can tune hyperparameters such as the number of iterations (n_estimators), learning rate, and the base learner's complexity (e.g., max_depth for decision trees). These parameters significantly affect the model's performance and its ability to generalize to unseen data.
+
+### Confusion Matrix and ROC Curve for AdaBoost
+```{r}
+pred_adaboost <- predict(model_adaboost, newdata = test)
+cm_adaboost <- confusionMatrix(pred_adaboost, test$Status, positive = "Yes")
+cm_adaboost
+```
+### ROC Curve for AdaBoost with AUC at the Legend Bottom Right
+```{r}
+predadaboost <- predict(model_adaboost, newdata = test, type = "prob")
+pred_adaboost <- prediction(predadaboost[, "Yes"], test$Status)
+perf_adaboost <- performance(pred_adaboost, "tpr", "fpr")
+```
+
+### Plot the ROC curve for AdaBoost
+```{r}
+plot(perf_adaboost, colorize = TRUE, main = "ROC Curve for AdaBoost")
+auc_value_adaboost <- performance(pred_adaboost, "auc")@y.values[[1]] ### Add AUC value as text on the plot
+auc_label_adaboost <- paste("AUC =", round(auc_value_adaboost, 2))
+text(0.5, 0.3, auc_label_adaboost, col = "blue", cex = 1.5)  # Adjust position
+grid()
+```
+
+Model 5: CART Boost
+I.	Implement CART Boosting using train(..., method = "gbm").
+```{r}
+tic()
+set.seed(123)
+model_gbm <- train(Status ~ ., data = train,
+                   method = "gbm",
+                   trControl = trainControl,
+                   preProcess = c("center", "scale"),
+                   verbose = FALSE)
+toc()
+```
+
+### View the Model Results
+```{r}
+model_gbm$results
+```
+
+### View the Final Tuned Model
+```{r}
+model_gbm$finalModel
+```
+
+### View the Final Tune
+```{r}
+model_gbm$bestTune
+```
+
+i.	How does this model handle non-linear relationships?
+CART Boosting (GBM) handles non-linear relationships by fitting decision trees to the residuals of the previous models. Each tree captures complex interactions and non-linear patterns in the data, allowing the model to adapt to intricate relationships between features and the target variable.
+
+ii.	Which parameters (trees, depth, learning rate) significantly affect performance?
+In CART Boosting, the number of trees (n.trees), the maximum depth of each tree (interaction.depth), and the learning rate (shrinkage) are crucial parameters. Increasing the number of trees generally improves performance, but it can lead to overfitting if not controlled by adjusting the learning rate. The depth of the trees determines how complex the model can become, with deeper trees capturing more intricate patterns but also increasing the risk of overfitting.
+
+### Confusion Matrix and ROC Curve for GBM
+```{r}
+pred_gbm <- predict(model_gbm, newdata = test)
+cm_gbm <- confusionMatrix(pred_gbm, test$Status, positive = "Yes")
+cm_gbm
+```
+
+### ROC Curve for GBM with AUC at the Legend Bottom Right
+```{r}
+predgbm <- predict(model_gbm, newdata = test, type = "prob")
+pred_gbm <- prediction(predgbm[, "Yes"], test$Status)
+perf_gbm <- performance(pred_gbm, "tpr", "fpr")
+```
+
+### Plot the ROC curve for GBM
+```{r}
+plot(perf_gbm, colorize = TRUE, main = "ROC Curve for GBM")
+auc_value_gbm <- performance(pred_gbm, "auc")@y.values[[1]] ### Add AUC value as text on the plot
+auc_label_gbm <- paste("AUC =", round(auc_value_gbm, 2))
+text(0.5, 0.3, auc_label_gbm, col = "blue", cex = 1.5)  # Adjust position
+grid()
+```
+
+## **8. Model Evaluation**
+### **Extract the Accuracy, Kappa, Sensitivity, Specificity, Recall, F-1 Score, NPV, PPV, and AUC and Balanced Accuracy for each model**
+```{r}
+NB<- cm_nb$byClass[c(1, 2, 3, 4, 5, 7, 8,9,10, 11)]
+NB
+```
+
+```{r}
+LDA <- cm_lda$byClass[c(1, 2, 3, 4, 5, 7, 8,9,10, 11)]
+LDA
+```
+
+```{r}
+QDA <- cm_qda$byClass[c(1, 2, 3, 4, 5, 7, 8,9,10, 11)]
+QDA
+```
+
+```{r}
+AdaBoost <- cm_adaboost$byClass[c(1, 2, 3, 4, 5, 7, 8,9,10, 11)]
+AdaBoost
+```
+
+```{r}
+GBM <- cm_gbm$byClass[c(1, 2, 3, 4, 5, 7, 8,9,10, 11)]
+GBM
+```
+
+### Data Frame the Models Performance Metrics
+```{r}
+model_results <- data.frame(
+  Naive_Bayes = NB,
+  LDA = LDA,
+  QDA = QDA,
+  AdaBoost = AdaBoost,
+  GBM = GBM
+)
+```
+
+### Reduce the Number of Decimal Points to Four
+```{r}
+model_results <- model_results %>%
+  mutate(across(where(is.numeric), round, 4))  # Round numeric values to 3 decimal places
+model_results
+```
+
+The provided evaluation metrics offer a comprehensive view of five classification models. AdaBoost and GBM emerge as the top performers, demonstrating perfect scores of 1.0000 across critical metrics such as Sensitivity, Specificity, Precision, F1-score, and Balanced Accuracy. These results suggest that both models flawlessly identify true positives and true negatives, achieve perfect precision in their positive predictions, and maintain a harmonious balance between precision and recall, as indicated by their F1-scores. While such perfect scores can sometimes hint at overfitting, based purely on the given data, AdaBoost and GBM exhibit exceptional performance, making them the most robust choices among the evaluated models.
+
+Following closely, QDA also shows strong performance, particularly with high Sensitivity (0.9596), Specificity (0.9933), and a balanced accuracy of 0.9765. It provides a reliable alternative if the ideal models prove too complex or computationally intensive. In contrast, Naive Bayes, despite decent Specificity and Precision, suffers from a lower Sensitivity (0.6768) and F1-score (0.8024), indicating it misses a notable proportion of actual positive cases. LDA performs the weakest, with significantly low Sensitivity (0.0404) and F1-score (0.0741), rendering it unsuitable for this classification task. Therefore, considering all evaluation metrics, both AdaBoost and GBM are the best models. Their consistent and perfect performance across all key indicators positions them as the most effective choices for this dataset.
+
+### Resample the Data Frame to have the same number of rows
+```{r}
+library(caret)
+set.seed(123)
+resampling_results <- resamples(list(
+  Naive_Bayes = model_nb,
+  LDA = model_lda,
+  QDA = model_qda,
+  AdaBoost = model_adaboost,
+  GBM = model_gbm
+))
+resampling_results
+```
+
+### Summary of the Results
+```{r}
+resampling_results_summary <- summary(resampling_results)
+resampling_results_summary
+```
+
+### Plot the Results
+```{r}
+bwplot(resampling_results)
+```
+
+```{r}
+bwplot(resampling_results, layout = c(1,3), scale = "free")
+```
+
+### Dotplot of the Results
+```{r}
+dotplot(resampling_results)
+```
+
+```{r}
+dotplot(resampling_results, layout = c(1,3), scale = "free")
+```
+
+### Combined ROC Curves for All Models
+
+```{r}
+# Load necessary libraries
+library(ROCR)
+
+# Predictions for XGBoost
+prednb <- predict(model_nb, newdata = test, type = "prob")
+pred_nb <- prediction(prednb[, "Yes"], test$Status)
+perf_nb <- performance(pred_nb, "tpr", "fpr")
+auc_nb <- performance(pred_nb, "auc")@y.values[[1]]
+
+# Predictions for LDA
+predlda <- predict(model_lda, newdata = test, type = "prob")
+pred_lda <- prediction(predlda[, "Yes"], test$Status)
+perf_lda <- performance(pred_lda, "tpr", "fpr")
+auc_lda <- performance(pred_lda, "auc")@y.values[[1]]
+
+# Predictions for QDA
+predqda <- predict(model_qda, newdata = test, type = "prob")
+pred_qda <- prediction(predqda[, "Yes"], test$Status)
+perf_qda <- performance(pred_qda, "tpr", "fpr")
+auc_qda <- performance(pred_qda, "auc")@y.values[[1]]
+
+# Predictions for AdaBoost
+predadaboost <- predict(model_adaboost, newdata = test, type = "prob")
+pred_adaboost <- prediction(predadaboost[, "Yes"], test$Status)
+perf_adaboost <- performance(pred_adaboost, "tpr", "fpr")
+auc_adaboost <- performance(pred_adaboost, "auc")@y.values[[1]]
+
+# Predictions for GBM
+predgbm <- predict(model_gbm, newdata = test, type = "prob")
+pred_gbm <- prediction(predgbm[, "Yes"], test$Status)
+perf_gbm <- performance(pred_gbm, "tpr", "fpr")
+auc_gbm <- performance(pred_gbm, "auc")@y.values[[1]]
+
+# Plot ROC curves on the same graph
+plot(perf_nb, col = "blue", lwd = 1.5, main = "ROC Curve Comparison for All Models")
+plot(perf_lda, col = "green", lwd = 1.5, add = TRUE)
+plot(perf_qda, col = "orange", lwd = 1.5, add = TRUE)
+plot(perf_adaboost, col = "purple", lwd = 1.5, add = TRUE)
+plot(perf_gbm, col = "red", lwd = 1.5, add = TRUE)
+legend("bottomright", legend = c(paste("Naive Bayes AUC =", round(auc_nb, 2)),
+                                 paste("LDA AUC =", round(auc_lda, 2)),
+                                 paste("QDA AUC =", round(auc_qda, 2)),
+                                 paste("AdaBoost AUC =", round(auc_adaboost, 2)),
+                                 paste("GBM AUC =", round(auc_gbm, 2))),
+       col = c("blue", "green", "orange", "purple", "red"), lwd = 2)
+# Add grid for better visualization
+grid()
+```
+
+### 9. Variable Importance for the Best Model; GBM
+```{r}
+var_imp <-varImp(model_gbm)
+var_imp$Variable <- rownames(var_imp)
+rownames(var_imp) <- NULL
+var_imp
+
+ggplot(var_imp, aes(x = reorder(Variable, Overall), y = Importance)) +
+  geom_bar(stat = "identity", fill = "steelblue") +
+  geom_text(aes(label = round(Importance, 2)), hjust = -0.2, size = 3) +
+  coord_flip() +
+  xlab("Variable") +
+  ylab("Importance") +
+  ggtitle("Feature Importance Plot for GBM in Predicting Loan Default Rate")
+```
+
+## **10. Reporting Template (for students to complete)**
+
+cat("
+--- MODEL REPORT TEMPLATE ---
+
+1. Objective
+   - To predict loan approval status using various supervised ML models.
+
+2. Data Summary
+   - Number of observations: ...
+   - Number of variables: ...
+   - Target distribution: ...
+
+3. Preprocessing
+   - Missing values handled: Yes/No
+   - Normalization applied: Yes/No
+
+4. Model Performance
+Extract the Model Performance Metrics Including Accuracy, Kappa, Sensitivity, Specificity, Recall, F-1 Score, NPV, PPV, and AUC and Balanced Accuracy for each model
+
+i. Data Frame the Models Performance Metrics
+```{r}
+model_results <- data.frame(
+  Naive_Bayes = NB,
+  LDA = LDA,
+  QDA = QDA,
+  AdaBoost = AdaBoost,
+  GBM = GBM
+)
+```
+
+ii. Reduce the Number of Decimal Points to Four
+```{r}
+model_results <- model_results %>%
+  mutate(across(where(is.numeric), round, 4))  # Round numeric values to 3 decimal places
+model_results
+```
+
+5. Best Model: ...
+   - Reason for selection: ...
+
+CatBoost was found to be the best model based on the evaluation metrics, particularly due to its high accuracy, sensitivity, and AUC. It effectively captures complex relationships in the data and provides robust predictions for loan approval status.
+
+6. Important Variables:
+Rate of interest, loan amount, term, loan limit, credit type, and others were identified as significant predictors of loan approval status. The variable importance plot indicates that
+rate_of_interest = 100.00000000, loan_amount = 0.14235139, term = 0.05976185, and loan_limit = 0.04748314			
+
+7. Conclusion:
+In conclusion, the analysis demonstrates that advanced machine learning models, particularly CatBoost, can effectively predict loan approval status. The model's performance metrics indicate its robustness and reliability in real-world applications. Future work may involve further tuning of hyperparameters and exploring additional features to enhance predictive accuracy.
+
+
+

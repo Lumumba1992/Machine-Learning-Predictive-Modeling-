@@ -1,0 +1,178 @@
+---
+title: "Advanced Data Visualization in R"
+author: "Trainer: Lumumba Wandera Victor"
+output: html_notebook
+---
+
+### **Load Required Libraries**
+```{r}
+library(ggplot2)
+library(plotly)
+library(ggiraph)
+library(sf)
+library(leaflet)
+library(ggmap)
+library(ggrepel)
+library(ggridges)
+library(patchwork)
+library(dplyr)
+```
+
+### **Set Working Directory**
+```{r}
+setwd("D:/New Program/Training Outline/INTERMEDIATE R TRAINING")
+```
+
+## **1. Custom Themes and Scales**
+### **Basic ggplot with custom theme and color scale**
+```{r}
+p <- ggplot(mtcars, aes(x = wt, y = mpg, color = factor(cyl))) +
+  geom_point(size = 1) +
+  scale_color_brewer(palette = "Set1") +  # Custom color scale
+  theme_bw(base_size = 10) +  # Custom minimal theme
+  labs(title = "MPG vs Weight by Cylinder",
+       x = "Weight",
+       y = "Miles Per Gallon",
+       color = "Cylinders")
+
+p
+```
+
+## 2. Faceting and Multi-Panel Plots
+### **Faceting with facet_wrap**
+```{r faceting}
+ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point() +
+  facet_wrap(~cyl) +
+  theme_bw() +
+  labs(title = "Faceted Plot by Cylinder Count")
+```
+
+### **Faceted Grid Plot by Cylinder and Gear**
+```{r}
+ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point() +
+  facet_grid(gear~cyl) +
+  theme_bw() +
+  labs(title = "Faceted Plot by Cylinder Count and Gear")
+```
+
+### **Using Penguins data set**
+```{r}
+library(palmerpenguins)
+data("penguins")
+head(penguins)
+```
+
+### **A Scatter Plot of Body Mass and Flipper Length**
+```{r}
+ggplot(data = penguins, aes(x = flipper_length_mm, y = body_mass_g)) +
+  geom_point(aes(color = species)) +
+  labs(title = "Scatter Plot of Body Mass vs Flipper Length",
+       x = "Flipper Length (mm)",
+       y = "Body Mass (g)")+
+  theme_bw()
+```
+
+
+### **Faceting with facet_wrap using penguins data set**
+```{r}
+ggplot(data = penguins, aes(x = flipper_length_mm, y = body_mass_g)) +
+  geom_point(aes(color = species)) +
+  facet_wrap(~species) +
+  labs(title = "Faceted Plot by Species",
+       x = "Flipper Length (mm)",
+       y = "Body Mass (g)")+
+  theme_bw()
+```
+
+### **Faceting with facet_grid using penguins data set**
+```{r}
+ggplot(data = penguins, aes(x = flipper_length_mm, y = body_mass_g)) +
+  geom_point(aes(color = species)) +
+  facet_grid(island~species) +
+  labs(title = "Faceted Plot by Species",
+       x = "Flipper Length (mm)",
+       y = "Body Mass (g)")+
+  theme_bw()
+```
+
+### **Faceting by Gender and Island**
+```{r}
+penguins<- na.omit(penguins)
+ggplot(data = penguins, aes(x = flipper_length_mm, y = body_mass_g)) +
+  geom_point(aes(color = species)) +
+  facet_grid(island~sex) +
+  labs(title = "Faceted Plot by Species",
+       x = "Flipper Length (mm)",
+       y = "Body Mass (g)")+
+  theme_bw()
+```
+
+
+### **Using Gapminder Data Set**
+### **Facet the Scatter Plot using gapminder Data set (x = LifeExp and y = gdpPercap**
+```{r}
+ggplot(data = gapminder, aes(x = gdpPercap, y = lifeExp)) +
+  geom_point() +
+  facet_wrap(~ continent) +
+  labs(title = "Faceted Plot by Continent",
+       x = "Life Expectancy",
+       y = "GDP per Capita")
+```
+
+### Faceting with facet_grid using gapminder data set
+```{r}
+ggplot(data = gapminder, aes(x = gdpPercap, y = lifeExp)) +
+  geom_point() +
+  facet_grid(~ continent) +
+  labs(title = "Facet Grid by Year and Continent",
+       x = "Life Expectancy",
+       y = "GDP per Capita")
+```
+
+### **Faceting with facet_grid**
+```{r}
+ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point() +
+  facet_grid(~ cyl) +
+  labs(title = "Facet Grid by Gears and Cylinders")
+```
+
+```{r}
+ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point() +
+  facet_grid(gear ~ cyl) +
+  labs(title = "Facet Grid by Gears and Cylinders")
+```
+
+### **Using Mtcars Data Set**
+## 3. Interactive Plots with plotly and ggiraph
+```{r}
+p_plotly <- ggplot(mtcars, aes(x = wt, y = mpg, text = rownames(mtcars))) +
+  geom_point(aes(color = factor(cyl))) +
+  labs(title = "Interactive Plot with Plotly")
+
+ggplotly(p_plotly, tooltip = "text")
+```
+
+### **Interactive Plots using Penguins**
+```{r}
+p_plotly_penguins <- ggplot(penguins, aes(x = flipper_length_mm, y = body_mass_g, text = island)) +
+  geom_point(aes(color = species)) +
+  labs(title = "Interactive Plot with Plotly")
+ggplotly(p_plotly_penguins, tooltip = "text")
+```
+
+
+```{r}
+data()
+```
+
+
+
+
+
+
+
+

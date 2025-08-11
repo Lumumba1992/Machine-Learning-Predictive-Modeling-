@@ -1,0 +1,1081 @@
+---
+title: 'Session 6: Unsupervised Learning & Dimensionality Reduction'
+author: "Lumumba Wandera Victor"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, 
+                      message = FALSE, 
+                      warning = FALSE,
+                      comment = NA,
+                      fig.width = 8, 
+                      fig.height = 6)
+```
+
+## **Unsupervised Learning and Dimensionality Reduction**
+Unsupervised learning involves uncovering hidden patterns or structures in unlabeled data. It does not rely on output labels and is ideal for exploratory data analysis. Common techniques include clustering and dimensionality reduction.
+
+### **Clustering Techniques**
+
+---
+
+## 🔍 **K-Means Clustering**
+
+### 📌 What is K-Means Clustering?
+
+**K-means clustering** is an **unsupervised machine learning algorithm** used to partition a dataset into **k distinct, non-overlapping clusters**. The goal is to group data points so that items in the same cluster are more similar to each other than to those in other clusters.
+
+It minimizes the **within-cluster sum of squares (WCSS)** — in simpler terms, it tries to make the data points within each cluster as close as possible to each other (i.e., tightly packed).
+
+---
+
+### 🧮 How K-Means Works: The Algorithm
+
+1. **Initialization**: Choose the number of clusters **k**. Randomly select **k** data points as the initial centroids (cluster centers).
+2. **Assignment Step**: Assign each data point to the nearest centroid using Euclidean distance.
+3. **Update Step**: Recalculate the centroids as the **mean of all data points** in each cluster.
+4. **Repeat** steps 2 and 3 until the cluster assignments stop changing or a predefined number of iterations is reached.
+
+---
+
+### ⚙️ Key Components
+
+* **Centroids**: The center point of a cluster. Updated iteratively during training.
+* **Distance Metric**: Typically uses **Euclidean distance** to assign points to clusters.
+* **Inertia (WCSS)**: Sum of squared distances between each point and its centroid. The algorithm tries to minimize this value.
+
+---
+
+### 📈 Choosing the Right Number of Clusters (k)
+
+You often don’t know the best number of clusters **a priori**. Techniques to determine the optimal **k** include:
+
+* **Elbow Method**: Plot WCSS vs. number of clusters. Look for the “elbow” point where the reduction in WCSS slows.
+* **Silhouette Score**: Measures how similar a data point is to its own cluster compared to other clusters.
+* **Gap Statistic**: Compares the WCSS to that of a reference null distribution.
+
+---
+
+### ✅ Advantages
+
+* Simple and fast, especially on large datasets.
+* Works well when clusters are spherical and evenly sized.
+* Easily interpretable results.
+
+---
+
+### ❌ Limitations
+
+* You must pre-specify the number of clusters (**k**).
+* Sensitive to the initial placement of centroids.
+* Poor performance on non-spherical or imbalanced clusters.
+* Affected by outliers and noise.
+
+---
+
+### 🧪 Applications of K-Means
+
+* Customer segmentation in marketing.
+* Image compression (color quantization).
+* Document or news clustering.
+* Anomaly detection when one cluster captures “normal” behavior.
+
+---
+
+### 📦 R Implementation (Quick Recap)
+
+### **Load Required Libraries**
+```{r}
+library(tidyverse)
+library(cluster)        # For clustering algorithms
+library(factoextra)     # Visualization for clustering
+library(dbscan)         # For DBSCAN
+library(Rtsne)          # For t-SNE
+library(umap)           # For UMAP
+library(arules)         # For association rules
+library(arulesViz)
+```
+
+```{r}
+# K-Means on iris dataset (excluding species label)
+set.seed(123)
+k_result <- kmeans(iris[, -5], centers = 3, nstart = 25)
+
+# Visualize Clusters
+library(factoextra)
+fviz_cluster(k_result, data = iris[, -5]) + ggtitle("K-Means Clustering")
+```
+
+Certainly! Here's a clear, step-by-step explanation of the R code you provided for performing **K-Means Clustering** on the `iris` dataset:
+
+---
+
+## 🔍 **Explaining K-Means Clustering Code in R**
+
+#### ✅ **Line 3:**
+
+```{r}
+k_result <- kmeans(iris[, -5], centers = 3, nstart = 25)
+```
+
+This line runs the **K-Means algorithm**:
+
+* `iris[, -5]`: This selects all columns **except the 5th column**, which is `Species`. We remove this because:
+
+  * K-means is unsupervised — it should not "see" the true labels.
+  * Only numeric variables are allowed in K-means clustering.
+
+* `centers = 3`: This tells K-means to form **3 clusters**. Since the original dataset has 3 species (`setosa`, `versicolor`, `virginica`), we use `k = 3` to see how well the algorithm can naturally separate them.
+
+* `nstart = 25`: This means the algorithm will try **25 different random initial configurations**, and return the best result (lowest total within-cluster variation). This improves stability and avoids local minima.
+
+* `k_result`: This is where the result (an object of class `"kmeans"`) is stored.
+
+---
+
+#### ✅ **Line 4:**
+
+```{r}
+library(factoextra)
+```
+
+This loads the **`factoextra`** package, which contains powerful and elegant functions for **visualizing clustering results**, including `fviz_cluster()`.
+
+---
+
+#### ✅ **Line 5:**
+
+```{r}
+fviz_cluster(k_result, data = iris[, -5]) + ggtitle("K-Means Clustering")
+```
+
+This line:
+
+* **Visualizes the clustering result** using `fviz_cluster()`:
+
+  * `k_result`: The output of the `kmeans()` function.
+  * `data = iris[, -5]`: Again, we exclude the species column.
+
+* Adds a **plot title** using `ggtitle()`.
+
+The output is a **2D scatterplot** showing the cluster assignments based on the principal components of the original features. Each point is colored by its assigned cluster.
+
+---
+
+### 📦 What's Inside `k_result`?
+
+You can inspect parts of the result:
+
+```{r}
+str(k_result)        # Structure of result
+k_result$centers     # Coordinates of cluster centers
+k_result$cluster     # Cluster assignments for each observation
+k_result$tot.withinss  # Total within-cluster sum of squares
+```
+
+---
+
+### 🧠 Interpretation
+
+If the clustering is successful, the plot will show **well-separated clusters**. You can visually inspect if the clusters align with known species groups, though in unsupervised learning, we do not evaluate based on labels unless for post-analysis.
+
+---
+
+## ✅ **1. Internal Performance Metrics**
+
+These metrics don’t need true labels. They measure how well the clustering algorithm has formed tight and separate clusters.
+
+---
+
+### 🔹 **Total Within-Cluster Sum of Squares (WCSS)**
+
+Measures how close data points are to their cluster centers.
+
+```{r}
+k_result$tot.withinss
+```
+
+* Lower values indicate tighter clusters.
+* However, it always decreases with more clusters (k), so not reliable alone.
+
+---
+
+### 🔹 **Between-Cluster Sum of Squares**
+
+Shows separation between clusters.
+
+```{r}
+k_result$betweenss
+```
+
+* Higher values suggest better separation between clusters.
+
+---
+
+### 🔹 **Elbow Method**
+
+Used to select the optimal number of clusters (k). Plots WCSS vs. number of clusters.
+
+```{r}
+fviz_nbclust(iris[, -5], kmeans, method = "wss") + 
+  ggtitle("Elbow Method for Optimal k")
+```
+
+Look for the "elbow" point — where WCSS stops dropping significantly.
+
+---
+
+### 🔹 **Silhouette Score**
+
+Measures how similar an object is to its own cluster compared to others.
+
+```{r}
+library(cluster)
+sil <- silhouette(k_result$cluster, dist(iris[, -5]))
+fviz_silhouette(sil)
+```
+
+* Score ranges from -1 to 1.
+
+  * Close to **1** = well clustered.
+  * Near **0** = overlapping clusters.
+  * Negative = wrong cluster.
+
+---
+
+## ✅ **2. External Evaluation (Optional: If True Labels Are Known)**
+
+If you're using a labeled dataset like `iris`, you can compare the clustering to the actual labels:
+
+---
+
+### 🔹 **Confusion Matrix**
+
+Map cluster assignments to known species:
+
+```{r}
+table(Cluster = k_result$cluster, Actual = iris$Species)
+```
+
+This shows how well clusters align with actual species.
+
+Note: Since K-means assigns arbitrary cluster numbers (e.g., cluster 1 may not mean setosa), you might need to **match clusters manually** to labels.
+
+---
+
+### 🔹 **Adjusted Rand Index (ARI)**
+
+Measures similarity between clustering result and true labels. Adjusted for chance.
+
+```{r}
+library(mclust)
+adjustedRandIndex(k_result$cluster, as.numeric(iris$Species))
+```
+
+* ARI ranges from -1 to 1.
+
+  * **1** = perfect clustering.
+  * **0** = random assignment.
+  * Negative = worse than random.
+
+---
+
+## 📌 Summary: What to Check
+
+| Metric                      | Use                                    |
+| --------------------------- | -------------------------------------- |
+| `tot.withinss`, `betweenss` | Internal cohesion/separation           |
+| `fviz_nbclust()`            | Best number of clusters                |
+| `silhouette()`              | Cohesion + separation score            |
+| `table()`                   | Match with actual labels (if known)    |
+| `adjustedRandIndex()`       | Quantify clustering accuracy vs. truth |
+
+
+### 🔍 Summary
+
+K-means is a **foundational clustering algorithm** that is easy to implement and scale. However, careful consideration of **k**, proper preprocessing (e.g., scaling), and validation techniques are crucial for meaningful and reliable results.
+
+---
+
+# 📘 **Hierarchical Clustering**
+
+### What is Hierarchical Clustering?
+
+Hierarchical clustering is an **unsupervised learning** method that builds a hierarchy of clusters. It doesn’t require you to pre-specify the number of clusters. It is often visualized using a **dendrogram**.
+
+---
+
+### 🔹 Types:
+
+1. **Agglomerative (Bottom-Up)** – Most common. Each data point starts in its own cluster and merges step by step.
+2. **Divisive (Top-Down)** – All points start in one cluster and are recursively split.
+
+---
+
+### 🔹 Linkage Methods (how distances between clusters are calculated):
+
+* **Single linkage** – Minimum distance
+* **Complete linkage** – Maximum distance
+* **Average linkage** – Average distance
+* **Ward’s method** – Minimizes total within-cluster variance (very popular)
+
+---
+
+### Advantages:
+
+* Doesn’t require pre-specifying the number of clusters
+* Produces interpretable dendrogram
+
+### Limitations:
+
+* Computationally expensive for large datasets
+* Irreversible: once merged/split, can’t undo
+
+---
+
+## 🧪 **Step-by-Step Implementation of Hierarchical Clustering Using iris Dataset**
+
+### 🔹 Step 1: Prepare the data
+
+```{r}
+data <- iris[, -5]         # Use iris dataset and remove Species column
+scaled_data <- scale(data) # Scale the data (important for distance-based algorithms)
+```
+
+---
+
+### 🔹 Step 2: Compute distance matrix
+
+```{r}
+dist_matrix <- dist(scaled_data, method = "euclidean")   # Euclidean distance matrix
+```
+
+---
+
+### 🔹 Step 3: Apply hierarchical clustering
+
+```{r}
+hc <- hclust(dist_matrix, method = "ward.D2")   # Perform hierarchical clustering using Ward’s method
+hc
+```
+
+---
+
+### 🔹 Step 4: Plot the dendrogram
+
+```{r, fig.height=10, fig.width=18}
+# Basic dendrogram
+plot(hc, main = "Dendrogram of Hierarchical Clustering", xlab = "", sub = "", cex = 0.6)
+```
+
+---
+
+### 🔹 Step 5: Cut the tree into k clusters
+
+```{r}
+# Cut the dendrogram into 3 clusters
+hc_clusters <- cutree(hc, k = 3)
+
+# Add cluster results to original data
+iris$Cluster <- as.factor(hc_clusters)
+```
+
+---
+
+### 🔹 Step 6: Visualize the clusters
+
+```{r}
+# Visualize clusters using PCA for dimension reduction
+library(factoextra)
+fviz_cluster(list(data = scaled_data, cluster = hc_clusters), 
+             geom = "point", ellipse.type = "convex",
+             main = "Hierarchical Clustering (Ward's method)")
+```
+
+---
+
+## 🧾 **Evaluate Cluster Performance (Optional)**
+
+### 🔹 Confusion matrix (if you know the true labels)
+
+```{r}
+table(Cluster = hc_clusters, Actual = iris$Species)
+```
+
+### 🔹 Silhouette Score
+
+```{r}
+library(cluster)
+sil <- silhouette(hc_clusters, dist_matrix)
+fviz_silhouette(sil)
+```
+
+### 🔹 Adjusted Rand Index (external evaluation)
+
+```{r}
+library(mclust)
+adjustedRandIndex(hc_clusters, as.numeric(iris$Species))
+```
+
+---
+
+## ✅ Summary of Key Functions Used
+
+| Task                  | Function                             |
+| --------------------- | ------------------------------------ |
+| Scale data            | `scale()`                            |
+| Compute distance      | `dist()`                             |
+| Clustering            | `hclust()`                           |
+| Cut tree              | `cutree()`                           |
+| Dendrogram            | `plot()`                             |
+| Cluster visualization | `fviz_cluster()`                     |
+| Evaluate (ARI)        | `adjustedRandIndex()`                |
+| Silhouette            | `silhouette()` + `fviz_silhouette()` |
+
+---
+
+## **Assignment**
+Carry out the Divisive Clustering using `diana()` (from `cluster` package).
+
+Here’s a complete guide, short notes, and detailed **R code for DBSCAN** (Density-Based Spatial Clustering of Applications with Noise), using the `iris` dataset (excluding species).
+
+---
+
+## 📘 **DBSCAN (Density-Based Clustering)**
+
+### What is DBSCAN?
+
+**DBSCAN** is a **density-based clustering algorithm** that groups together points that are close to each other (in terms of distance) and separates low-density regions as **outliers/noise**.
+
+---
+
+### 🔹 Key Concepts
+
+* **ε (epsilon)**: Maximum radius of the neighborhood
+* **MinPts**: Minimum number of points required to form a dense region
+* **Core Point**: Has at least MinPts within ε
+* **Border Point**: Fewer than MinPts within ε but in the neighborhood of a core point
+* **Noise Point**: Not a core or border point
+
+---
+
+### 🔹 Advantages
+
+* Can find **arbitrary-shaped clusters**
+* Can detect **outliers**
+* Doesn’t require pre-defining the number of clusters
+
+### 🔹 Limitations
+
+* Sensitive to choice of ε and MinPts
+* Doesn’t work well in high-dimensional data without preprocessing
+
+---
+
+## 🧪 **Step-by-Step DBSCAN in R (using `iris` dataset)**
+
+### 🔹 Step 1: Load and prepare data
+
+```{r}
+# Remove species column and scale the data
+data(iris)  # Restore original dataset
+data <- iris[, -5]  # Remove species column
+str(data)  # Check structure
+```
+
+```{r}
+scaled_data <- scale(data)
+head(scaled_data)
+```
+
+---
+
+### 🔹 Step 2: Install & load dbscan package
+
+```{r}
+#install.packages("dbscan")  # Run once if not already installed
+library(dbscan)
+```
+
+---
+
+### 🔹 Step 3: Estimate optimal epsilon using kNNdistplot
+
+```{r}
+library(factoextra)
+
+# Plot kNN distance for k = MinPts (usually 4 or 5)
+kNNdistplot(scaled_data, k = 5)
+abline(h = 0.6, col = "red", lty = 2)  # Adjust based on elbow
+```
+
+This plot helps you **visually select ε** at the "elbow point" where the curve starts to rise steeply.
+
+---
+
+### 🔹 Step 4: Apply DBSCAN
+```{r}
+# Run DBSCAN with estimated eps and MinPts
+dbscan_result <- dbscan(scaled_data, eps = 0.6, minPts = 5)
+dbscan_result
+```
+
+---
+
+### 🔹 Step 5: Check clustering result
+
+```{r}
+# Cluster labels assigned to each observation
+table(dbscan_result$cluster)
+```
+
+* `0` means **noise points** (outliers)
+* Other numbers are cluster labels
+
+---
+
+### 🔹 Step 6: Visualize the clusters
+
+```{r}
+fviz_cluster(dbscan_result, data = scaled_data, 
+             geom = "point", stand = FALSE, 
+             main = "DBSCAN Clustering")
+```
+
+---
+
+### 🔹 Step 7: Evaluate clustering performance
+
+#### Silhouette Score
+
+```{r}
+library(cluster)
+sil <- silhouette(dbscan_result$cluster, dist(scaled_data))
+fviz_silhouette(sil)
+```
+
+#### Compare with actual species (optional)
+
+```{r}
+table(Cluster = dbscan_result$cluster, Actual = iris$Species)
+```
+
+---
+
+## ✅ Summary of Key DBSCAN Functions
+
+| Task                     | Function                             |
+| ------------------------ | ------------------------------------ |
+| Estimate eps             | `kNNdistplot()`                      |
+| DBSCAN clustering        | `dbscan()`                           |
+| Visualize clusters       | `fviz_cluster()`                     |
+| Evaluate silhouette      | `silhouette()` + `fviz_silhouette()` |
+| View cluster assignments | `dbscan_result$cluster`              |
+
+---
+
+## **Performance Comparison of Clustering Algorithms**
+compare the performance of clustering algorithms like **K-Means**, **Hierarchical Clustering**, and **DBSCAN** using both **internal evaluation metrics** (unsupervised) and **external evaluation metrics** (if ground truth labels like species in the Iris dataset are known).
+
+---
+
+## ✅ 1. **Internal Evaluation Metrics (Unsupervised)**
+
+These do **not require true labels** and evaluate the clustering structure:
+
+### (a) **Silhouette Score**
+
+* Measures how similar a point is to its own cluster compared to others.
+* Ranges from -1 to 1 (higher is better).
+
+```{r}
+library(cluster)
+
+# For K-Means
+km_sil <- silhouette(k_result$cluster, dist(iris[, -5]))
+mean(km_sil[, 3])
+
+# For Hierarchical
+hc <- hclust(dist(iris[, -5]))
+hc_clusters <- cutree(hc, k = 3)
+hc_sil <- silhouette(hc_clusters, dist(iris[, -5]))
+mean(hc_sil[, 3])
+
+# For DBSCAN
+library(dbscan)
+db <- dbscan(scaled_data, eps = 0.5, minPts = 5)
+db_sil <- silhouette(db$cluster, dist(scaled_data))
+mean(db_sil[, 3])  # -1s will be for noise points
+```
+
+---
+
+## ✅ 2. **External Evaluation Metrics (Supervised)**
+
+If you **have true labels** (like `iris$Species`), use:
+
+### (a) **Adjusted Rand Index (ARI)**
+
+* Measures similarity between predicted and true clusterings.
+* Adjusted for chance; ranges from -1 to 1.
+
+```{r}
+library(mclust)
+
+# K-Means ARI
+adjustedRandIndex(iris$Species, k_result$cluster)
+
+# Hierarchical ARI
+adjustedRandIndex(iris$Species, hc_clusters)
+
+# DBSCAN ARI (Note: cluster 0 means noise, may affect score)
+adjustedRandIndex(iris$Species, db$cluster)
+```
+
+### (b) **Normalized Mutual Information (NMI)**
+
+* Measures shared information between cluster labels and true labels.
+* Ranges from 0 to 1.
+
+```{r}
+library(aricode)
+
+# K-Means NMI
+NMI(k_result$cluster, iris$Species)
+
+# Hierarchical NMI
+NMI(hc_clusters, iris$Species)
+
+# DBSCAN NMI
+NMI(db$cluster, iris$Species)
+```
+
+### Create a Summary Table
+```{r}
+# Create a summary table
+summary_table <- data.frame(
+  Method = c("K-Means", "Hierarchical", "DBSCAN"),
+  Silhouette = c(mean(km_sil[, 3]), mean(hc_sil[, 3]), mean(db_sil[, 3])),
+  ARI = c(adjustedRandIndex(iris$Species, k_result$cluster),
+          adjustedRandIndex(iris$Species, hc_clusters),
+          adjustedRandIndex(iris$Species, db$cluster)),
+  NMI = c(NMI(k_result$cluster, iris$Species),
+          NMI(hc_clusters, iris$Species),
+          NMI(db$cluster, iris$Species))
+)
+summary_table
+```
+
+The performance of the three clustering models—K-Means, Hierarchical, and DBSCAN—was evaluated using three key metrics: Silhouette score, Adjusted Rand Index (ARI), and Normalized Mutual Information (NMI). Among the three methods, K-Means exhibited the best overall performance. It achieved the highest Silhouette score of 0.5528, indicating better-defined clusters with more compactness and separation. Additionally, K-Means recorded the highest ARI at 0.7302 and the highest NMI at 0.7515, suggesting strong agreement with ground truth labels and a high level of shared information between the predicted and true clusters.
+
+Hierarchical clustering followed closely, with a Silhouette score of 0.5136, an ARI of 0.6423, and an NMI of 0.7001. These results reflect moderately well-separated and accurate clustering, although not as strong as K-Means. DBSCAN, on the other hand, showed the lowest performance across all three metrics. Its Silhouette score stood at 0.3565, indicating relatively poor cluster definition. Moreover, it achieved an ARI of 0.4421 and an NMI of 0.5005, which reflects a weaker alignment with the true labels and lower mutual information. Overall, K-Means emerged as the most effective clustering approach for the dataset based on all evaluation criteria.
+
+
+`*` Note: DBSCAN performance is sensitive to `eps` and `minPts`. Also, noise (cluster 0) can reduce silhouette/ARI/NMI.
+---
+
+## 📌 Tips:
+
+* Choose the evaluation method depending on whether **ground truth** is available.
+* Always **visualize the clusters** (e.g., using `fviz_cluster`) to supplement numeric evaluation.
+* **Try multiple values** of `eps`, `minPts`, and `k` for fair comparison.
+
+
+## 📘 t-SNE (t-distributed Stochastic Neighbor Embedding)
+
+### What is t-SNE?
+
+**t-SNE** is a non-linear dimensionality reduction technique specifically designed for **visualizing high-dimensional data** in 2D or 3D. It emphasizes **preserving local relationships** between data points — points that are close in high dimensions stay close in low-dimensional space.
+
+---
+
+### 🔹 Key Features
+
+* **Captures non-linear structure** in data
+* Ideal for **visualizing clusters**
+* Works well for datasets with **complex geometries**
+* Often used after data is preprocessed (e.g., scaled)
+
+---
+
+### 🔹 Parameters
+
+* `perplexity`: Related to the number of nearest neighbors (usually between 5 and 50)
+* `theta`: Trade-off between speed and accuracy (lower is more accurate but slower)
+* `dims`: Number of output dimensions (2 or 3)
+
+---
+
+### 🔹 Limitations
+
+* Not suitable for feature extraction or modeling
+* Computationally expensive
+* Results vary between runs (not deterministic unless seed is set)
+
+---
+
+## 🧪 Step-by-Step t-SNE in R using `iris` dataset
+
+---
+
+### 🔹 Step 1: Install and load required packages
+
+```{r}
+#install.packages("Rtsne")   # Run once if not already installed
+#install.packages("ggplot2") # For plotting
+
+library(Rtsne)
+library(ggplot2)
+```
+
+---
+
+### 🔹 Step 2: Prepare and scale the data
+
+```{r}
+data(iris)
+data <- iris[, -5]  # Exclude species column
+scaled_data <- scale(data)
+```
+
+---
+
+### 🔹 Step 3: Run t-SNE
+
+```{r}
+set.seed(123)  # For reproducibility
+#tsne_result <- Rtsne(scaled_data, dims = 2, perplexity = 30, verbose = TRUE, max_iter = 500)
+```
+
+### Remove Duplicates
+```{r}
+# Prepare data and Remove Duplicates
+data <- iris[, -5]
+scaled_data <- scale(data)
+unique_data <- unique(scaled_data)
+```
+
+### Run t-SNE
+```{r}
+set.seed(123)
+tsne_result <- Rtsne(unique_data, dims = 2, perplexity = 30, verbose = TRUE, max_iter = 500)
+```
+
+### Create a data frame for plotting
+```{r}
+tsne_df <- data.frame(tsne_result$Y)
+# Since species info was lost when we removed duplicates, just plot without it:
+ggplot(tsne_df, aes(x = X1, y = X2)) +
+  geom_point(size = 2, color = "steelblue") +
+  labs(title = "t-SNE Visualization of Iris Dataset (No Duplicates)")
+```
+
+* `dims = 2`: Output is 2D for visualization
+* `perplexity = 30`: Adjust based on dataset size
+* `max_iter = 500`: Number of optimization iterations
+
+---
+
+### 🔹 Step 4: Visualize the t-SNE results
+```{r}
+# Combine results with species labels for plotting
+tsne_data <- data.frame(tsne_result$Y)
+#tsne_data$Species <- iris$Species
+
+# Plot using ggplot2
+#ggplot(tsne_data, aes(x = X1, y = X2, color = Species)) +
+ # geom_point(size = 2) +
+  #labs(title = "t-SNE Visualization of Iris Dataset") +
+  t#heme_minimal()
+```
+
+---
+
+### 🔹 Optional: Try Different Perplexities
+
+Try this if the clusters are not well-separated:
+
+```{r}
+tsne_result <- Rtsne(unique_data, dims = 2, perplexity = 10, verbose = TRUE)
+```
+
+```{r}
+tsne_df <- data.frame(tsne_result$Y)
+# Since species info was lost when we removed duplicates, just plot without it:
+ggplot(tsne_df, aes(x = X1, y = X2)) +
+  geom_point(size = 2, color = "steelblue") +
+  labs(title = "t-SNE Visualization of Iris Dataset (No Duplicates)")
+```
+
+---
+## ✅ Summary of Key Functions
+
+| Task            | Function            |
+| --------------- | ------------------- |
+| Run t-SNE       | `Rtsne()`           |
+| Scale data      | `scale()`           |
+| Plot result     | `ggplot2::ggplot()` |
+| Reproducibility | `set.seed()`        |
+
+---
+
+Here’s a detailed guide, notes, and R code for **UMAP (Uniform Manifold Approximation and Projection)** applied to the `iris` dataset.
+
+---
+
+## 📘 UMAP (Uniform Manifold Approximation and Projection)
+
+### What is UMAP?
+
+UMAP is a modern **dimensionality reduction** technique that is designed to preserve both **local neighborhood structure** and some aspects of **global data structure** when projecting high-dimensional data into lower dimensions (2D or 3D). It is fast and scalable, often used for visualization and preprocessing.
+
+---
+
+### 🔹 Key Features
+
+* Preserves **local** and **global** structure better than t-SNE in some cases.
+* Faster and more scalable than t-SNE.
+* Good for **visualizing clusters** and **embedding features** before modeling.
+* Can be used as a preprocessing step for machine learning.
+* Works well on noisy and complex datasets.
+
+---
+
+### 🔹 Parameters
+
+* `n_neighbors`: Balances local vs global structure (small = more local)
+* `min_dist`: Controls how tightly points cluster together (smaller = tighter clusters)
+* `metric`: Distance metric (e.g., Euclidean)
+
+---
+
+### 🔹 Limitations
+
+* Less interpretable parameters than PCA
+* Requires installation of additional packages (`umap` or `uwot`)
+
+---
+
+## 🧪 Step-by-Step UMAP in R using `iris` dataset
+
+---
+
+### 🔹 Step 1: Install and load required packages
+
+```{r}
+#install.packages("umap")   # Or use 'uwot' which is faster
+#install.packages("ggplot2")
+
+library(umap)
+library(ggplot2)
+```
+
+---
+
+### 🔹 Step 2: Prepare and scale the data
+
+```{r}
+data(iris)
+data <- iris[, -5]  # Exclude species column
+scaled_data <- scale(data)
+```
+
+---
+
+### 🔹 Step 3: Run UMAP
+
+```{r}
+set.seed(123)  # For reproducibility
+umap_result <- umap(scaled_data, n_neighbors = 15, min_dist = 0.1, metric = "euclidean")
+```
+
+---
+
+### 🔹 Step 4: Visualize UMAP result
+
+```{r}
+# Create data frame with UMAP results
+umap_df <- as.data.frame(umap_result$layout)
+colnames(umap_df) <- c("UMAP1", "UMAP2")
+umap_df$Species <- iris$Species
+
+# Plot using ggplot2
+ggplot(umap_df, aes(x = UMAP1, y = UMAP2, color = Species)) +
+  geom_point(size = 2) +
+  labs(title = "UMAP Visualization of Iris Dataset")
+```
+
+---
+
+### **🔹 Optional: Adjust Parameters to Improve Visualization**
+
+Try changing `n_neighbors` and `min_dist` to see how cluster separation changes:
+
+```{r}
+umap_result <- umap(scaled_data, n_neighbors = 30, min_dist = 0.5)
+```
+
+### **Create data frame with new UMAP results**
+```{r}
+umap_df <- as.data.frame(umap_result$layout)
+colnames(umap_df) <- c("UMAP1", "UMAP2")
+umap_df$Species <- iris$Species
+# Plot using ggplot2
+ggplot(umap_df, aes(x = UMAP1, y = UMAP2, color = Species)) +
+  geom_point(size = 2) +
+  labs(title = "UMAP Visualization of Iris Dataset (Adjusted Parameters)")
+```
+
+---
+
+## ✅ Summary of Key Functions
+
+| Task            | Function            |
+| --------------- | ------------------- |
+| Run UMAP        | `umap()`            |
+| Scale data      | `scale()`           |
+| Plot result     | `ggplot2::ggplot()` |
+| Reproducibility | `set.seed()`        |
+
+---
+
+## Association Rule Mining: Detailed Explanation
+
+Association Rule Mining is a popular data mining technique used to uncover interesting relationships, patterns, or correlations among a set of items in large transactional datasets. The classic example is **market basket analysis**, where retailers analyze customer purchase data to find which products tend to be bought together.
+
+---
+
+### How It Works
+
+1. **Frequent Itemsets:**
+   The first step is to find all itemsets (combinations of items) that occur together frequently in the dataset, above a minimum support threshold. For example, if customers often buy bread and butter together, this pair forms a frequent itemset.
+
+2. **Association Rules:**
+   From these frequent itemsets, association rules are generated in the form `A → B`, meaning “if item A is purchased, then item B is likely to be purchased as well.” These rules are evaluated using specific metrics.
+
+---
+
+### Key Metrics in Association Rule Mining
+
+* **Support:**
+  The proportion of transactions that contain the itemset. It measures how frequently the itemset appears in the dataset.
+
+  $$
+  Support(A \rightarrow B) = P(A \cup B)
+  $$
+
+* **Confidence:**
+  The conditional probability that B is purchased given that A is purchased. It measures the strength of the implication.
+
+  $$
+  Confidence(A \rightarrow B) = P(B|A) = \frac{Support(A \cup B)}{Support(A)}
+  $$
+
+* **Lift:**
+  The ratio of the observed support to that expected if A and B were independent. Lift > 1 indicates a positive association.
+
+  $$
+  Lift(A \rightarrow B) = \frac{Confidence(A \rightarrow B)}{Support(B)}
+  $$
+
+* **Conviction, Leverage, and other measures** can also be used for finer evaluation.
+
+---
+
+### Applications
+
+* Retail: Cross-selling, product placement, promotions.
+* Healthcare: Finding co-occurring symptoms or conditions.
+* Web Usage Mining: Analyzing user navigation patterns.
+* Fraud Detection: Identifying suspicious transaction patterns.
+
+---
+
+### Evaluating the Performance of Association Rules
+
+Unlike predictive models, association rules do not have “accuracy” or “error rate” in the traditional sense. Instead, their quality is judged by:
+
+* **Rule interestingness measures:** Support, confidence, lift, conviction, leverage, etc.
+* **Redundancy:** Removing rules that add no new information.
+* **Rule coverage:** Ensuring the rules cover a significant portion of transactions.
+* **Domain relevance:** Practical usefulness and interpretability by business experts.
+
+Visual tools such as scatter plots of confidence vs support, or lift histograms, are often used to evaluate and select the best rules.
+
+---
+
+## Summary:
+
+Association Rule Mining identifies frequent item combinations and generates "if-then" rules evaluated by support, confidence, and lift to discover meaningful patterns in transactional data. These metrics guide the selection of the most actionable and reliable rules for decision-making.
+
+---
+
+### Install and load packages
+```{r}
+library(arules)
+library(arulesViz)
+```
+
+# Load sample transactional data (Groceries dataset)
+```{r}
+data("Groceries")
+Groceries
+```
+
+### Inspect data structure
+```{r}
+summary(Groceries)
+inspect(head(Groceries, 5))
+```
+
+## Mine association rules with minimum support and confidence thresholds
+```{r}
+rules <- apriori(Groceries,
+                 parameter = list(supp = 0.001, conf = 0.5, minlen = 2))
+```
+
+### Summary of rules mined
+```{r}
+summary(rules)
+```
+
+### Inspect top 5 rules sorted by lift (strength of association)
+```{r}
+inspect(head(sort(rules, by = "lift"), 5))
+```
+
+### Visualize rules (optional)
+```{r}
+plot(rules, method = "scatterplot", measure = c("support", "lift"), shading = "confidence")
+```
+
+### Filter rules with high lift (>3) and confidence (>0.7)
+```{r}
+strong_rules <- subset(rules, lift > 3 & confidence > 0.7)
+inspect(strong_rules)
+```
+
+### Check quality measures for the rules
+```{r}
+quality(strong_rules)
+```
+
+### Remove redundant rules (rules that are subsets of others with same or higher confidence)
+```{r}
+non_redundant_rules <- rules[!is.redundant(rules)]
+summary(non_redundant_rules)
+```
+
+### Inspect non-redundant top rules
+```{r}
+inspect(head(sort(non_redundant_rules, by = "lift"), 5))
+
+```
+
+
+
+
+
+

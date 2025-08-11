@@ -1,0 +1,153 @@
+---
+title: "Advanced Data Visualization in R"
+author: "Your Name"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r}
+library(ggplot2)
+library(plotly)
+library(ggiraph)
+library(sf)
+library(leaflet)
+library(ggmap)
+library(ggrepel)
+library(ggridges)
+library(patchwork)
+library(dplyr)
+```
+
+## 1. Custom Themes and Scales
+Certainly! Here are the **explanatory notes** for each line of the code (without repeating the code itself):
+
+---
+### Code Explanation
+1. **Initializes a `ggplot` object** using the `mtcars` dataset. Sets aesthetics: `wt` (weight) on the x-axis, `mpg` (miles per gallon) on the y-axis, and uses the number of cylinders (`cyl`) as a grouping/coloring variable. `factor(cyl)` ensures that cylinder values are treated as categorical, not continuous.
+
+2. **Adds a scatter plot layer** (`geom_point`) to visualize each car as a point. The `size = 4` argument makes the points larger and more visible.
+
+3. **Applies a custom color palette** from ColorBrewer. `"Set1"` is a vibrant palette, good for distinguishing multiple categories visually (like 4, 6, and 8 cylinders).
+
+4. **Sets the theme to `theme_bw`**, which gives the plot a clean black-and-white background. The `base_size = 14` makes all text (title, axes, labels) more readable.
+
+5. **Adds informative labels** to the plot. This includes a main title, x- and y-axis titles, and a legend title for the color scale, making the chart self-explanatory.
+
+6. **Displays the final plot** by calling the `ggplot` object `p`.
+
+---
+
+```{r custom-theme}
+# Basic ggplot with custom theme and color scale
+p <- ggplot(mtcars, aes(x = wt, y = mpg, color = factor(cyl))) +
+  geom_point(size = 4) +
+  scale_color_brewer(palette = "Set1") +  # Custom color scale
+  theme_bw(base_size = 14) +  # Custom minimal theme
+  labs(title = "MPG vs Weight by Cylinder",
+       x = "Weight",
+       y = "Miles Per Gallon",
+       color = "Cylinders")
+
+p
+```
+
+
+
+---
+
+## 2. Faceting and Multi-Panel Plots
+
+```{r faceting}
+# Faceting with facet_wrap
+ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point() +
+  facet_wrap(~cyl) +
+  theme_bw() +
+  labs(title = "Faceted Plot by Cylinder Count")
+
+# Faceting with facet_grid
+ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point() +
+  facet_grid(gear ~ cyl) +
+  labs(title = "Facet Grid by Gears and Cylinders")
+```
+
+**Note**: `facet_wrap` creates plots for each level of one variable. `facet_grid` allows multi-variable splitting into a grid layout.
+
+---
+
+## 3. Interactive Plots with plotly and ggiraph
+
+```{r plotly-interactive}
+# Interactive version of a ggplot
+p_plotly <- ggplot(mtcars, aes(x = wt, y = mpg, text = rownames(mtcars))) +
+  geom_point(aes(color = factor(cyl))) +
+  labs(title = "Interactive Plot with Plotly")
+
+ggplotly(p_plotly, tooltip = "text")
+```
+
+
+```{r ggiraph-interactive, message=FALSE, warning=FALSE}
+library(ggiraph)
+g <- ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point_interactive(aes(tooltip = rownames(mtcars))) +
+  theme_minimal()
+girafe(ggobj = g)
+```
+
+
+**Note**: `ggplotly()` makes plots interactive with hover info. `ggiraph` adds custom tooltips and interactivity to ggplot geoms.
+
+---
+
+## 4. Geospatial Visualization
+
+```{r leaflet-basic}
+# Basic Leaflet map with markers
+leaflet() %>%
+  addTiles() %>%
+  addMarkers(lng = 36.8219, lat = -1.2921, popup = "Nairobi")
+```
+
+```{r sf-visualization, warning=FALSE, message=FALSE}
+# Using sf for spatial data (example with US states)
+nc <- st_read(system.file("shape/nc.shp", package="sf"))
+
+# Basic sf plot
+plot(nc["BIR74"], main = "BIR74 Birth Data in NC Counties")
+```
+
+**Note**: `leaflet()` is for interactive web maps. `sf` is used for static maps and handling shapefiles/geometries.
+
+---
+
+## 5. Advanced ggplot Extensions
+
+```{r ggrepel-example}
+# Using ggrepel to avoid overlapping text
+p <- ggplot(mtcars, aes(x = wt, y = mpg, label = rownames(mtcars))) +
+  geom_point() +
+  geom_text_repel(max.overlaps = Inf)+
+  labs(title = "Avoid Overlap with ggrepel")
+
+p
+```
+
+```{r ggridges-example}
+# Using ggridges for density plots
+library(ggridges)
+ggplot(iris, aes(x = Sepal.Length, y = Species)) +
+  geom_density_ridges() +
+  labs(title = "Density Ridges by Species")
+```
+
+```{r patchwork-example}
+# Combine multiple plots using patchwork
+p1 <- ggplot(mtcars, aes(wt, mpg)) + geom_point()
+p2 <- ggplot(mtcars, aes(factor(cyl), mpg)) + geom_boxplot()
+
+p1 + p2  # Combine side by side
+```
+
+**Note**: `ggrepel` improves label placement. `ggridges` creates ridge density plots. `patchwork` allows combining plots intuitively.

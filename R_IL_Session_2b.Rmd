@@ -1,0 +1,274 @@
+---
+title: "Functional Programming & Efficient Coding"
+output: html_notebook
+---
+
+
+---
+
+## **Session 2: Functional Programming & Efficient Coding**
+## ✅ 1. **Writing Efficient Loops with `purrr::map()`**
+
+In base R, a common approach to iterate over a sequence is using `for` loops. However, in the `tidyverse` ecosystem, the `purrr` package offers the `map()` family of functions which are more readable, concise, and often faster. The `map()` functions return results as lists by default, but you can use variants like `map_dbl()`, `map_chr()`, etc., to return vectors of specific types.
+
+### **Traditional for loop to calculate squares**
+```{r}
+squares <- numeric(10)  # Preallocate a numeric vector of length 10
+for (i in 1:10) {
+  squares[i] <- i^2
+}
+squares
+```
+
+## **Functional programming with purrr::map()**
+### **map() returns a list of squares**
+```{r}
+library(purrr)
+map(1:5, ~ .x^2)
+```
+
+#### **map_dbl returns a numeric vector of squares**
+```{r}
+map_dbl(1:5, ~ .x^2)
+```
+---
+
+## ✅ 2. **Anonymous Functions and `~` Syntax**
+
+
+Anonymous functions in R are functions that are defined without being given a name. They are often used once, especially as arguments to other functions—like lapply(), map(), or apply().
+This is particularly useful when you want to apply a function to each element of a vector or list without needing to define a separate function.
+The tilde `~` syntax in `purrr` allows us to write short, anonymous functions without needing to explicitly define `function(x)`. The `.x` placeholder refers to the current element in the sequence being iterated over. This makes code much cleaner and shorter when using `map()`.
+
+```{r}
+# Using ~ syntax to create a character vector that labels each number
+map_chr(1:5, ~ paste("Number", .x))
+```
+
+### Additional Examples
+```{r}
+# Using ~ syntax to create a character vector that labels each number
+map_chr(c(11,12,13,14,15), ~ paste("Number", .x))
+```
+This is equivalent to the more verbose:
+
+```{r}
+map_chr(1:5, function(x) paste("Number:", x))
+```
+
+---
+
+## ✅ 3. **Advanced Usage of `apply()` Family**
+
+The `apply()` family in base R provides efficient ways to perform operations across rows and columns of matrices, or across elements of lists and data frames.
+
+### `apply()` is used for matrices:
+
+It applies a function across rows (`MARGIN = 1`) or columns (`MARGIN = 2`).
+
+```{r}
+mat <- matrix(c(3,2,5,6,7,4,8,2,8), nrow = 3, ncol = 3, byrow = TRUE)
+mat
+```
+
+#### **Sum of each row**
+```{r}
+apply(mat, 1, sum)
+```
+
+#### **Mean of each row**
+```{r}
+apply(mat, 1, mean) # Mean of each row
+```
+
+#### **Max of each row**
+```{r}
+apply(mat, 1, max) # Max of each row
+```
+
+#### **Sum of each column**
+```{r}
+apply(mat, 2, mean)
+```
+
+### `lapply()` is used for lists:
+
+It returns a list after applying the function.
+
+```{r}
+my_list <- list(a = 1:5, b = 6:10, c = 11:15)
+my_list
+```
+
+
+```{r}
+lapply(my_list, mean)
+```
+
+### `sapply()` simplifies the result:
+
+It tries to simplify the output into a vector or matrix.
+
+```{r}
+sapply(my_list, median)  # Returns a named numeric vector
+```
+
+---
+
+## ✅ 4. **Parallel Computing with `furrr` and `parallel`**
+
+Parallel computing is the practice of dividing a large computational task into smaller subtasks that can be processed simultaneously (in parallel) across multiple processors or CPU cores.
+
+**Why Parallel Computing?**
+Traditional computing uses a single core to do all the work, one step at a time (sequentially).
+Parallel computing uses multiple cores to perform many operations at once, making it:
+
+* Faster
+* Efficient for large datasets or simulations
+* Scalable across machines or clusters
+
+For tasks that are computationally intensive, using multiple CPU cores can significantly reduce processing time. The `furrr` package is a parallel version of `purrr`, and it integrates with the `future` package to allow easy parallel mapping.
+
+```{r}
+# Using furrr to run tasks in parallel
+library(furrr)
+library(future)
+plan(multisession)  # Choose a parallel backend suitable for your OS
+
+# Squares computed in parallel
+future_map(1:5, ~ .x^2)
+```
+
+Alternatively, you can use base R’s `parallel` package, which provides low-level control over CPU core usage:
+
+```{r}
+library(parallel)
+# Setup a cluster with available cores minus one
+cl <- makeCluster(detectCores() - 1)
+
+# Export any required functions to the cluster
+clusterExport(cl, "sqrt")
+
+# Use parLapply to compute square roots in parallel
+result <- parLapply(cl, 1:5, sqrt)
+
+# Stop the cluster after use
+stopCluster(cl)
+
+result
+```
+
+---
+
+## ✅ 5. **Benchmarking and Optimizing Code**
+
+To compare the performance of different coding approaches, we use the `microbenchmark` package. It helps measure the execution time of functions and gives insights into which method is faster.
+
+**What’s being compared?**
+i. for_loop:
+A traditional for loop that iterates over the numbers 1 to 5, squares each number, and stores it in a numeric vector.
+
+ii. purrr_map:
+The purrr::map_dbl() function applies an anonymous function (~ .x^2) to each element of 1:5, returning a double vector with the squares.
+
+**What is the performance metric?**
+The time it takes to run each method, measured over 100 repetitions (times = 100L).
+
+microbenchmark will give statistics like minimum, median, mean, and maximum time for both approaches.
+
+**Why compare?**
+i. To see which method is faster for this particular task.
+
+ii. To understand the trade-offs between writing traditional loops and using functional programming tools like purrr.
+
+##### **Compare for loop and purrr map**
+```{r}
+library(microbenchmark)
+microbenchmark(
+  for_loop = {
+    res <- numeric(5)
+    for (i in 1:5) res[i] <- i^2
+  },
+  purrr_map = {
+    res <- map_dbl(1:5, ~ .x^2)
+  },
+  times = 100L
+)
+```
+
+To visually inspect bottlenecks and profile performance over time, we can use `profvis`, which provides an interactive HTML report.
+
+```{r}
+library(profvis)
+
+profvis({
+  Sys.sleep(0.5)  # Simulate delay
+  result <- map_dbl(1:1000, sqrt)  # Profile this computation
+})
+```
+
+---
+
+#### **Compare the Processing Performance of t-test using `t.test()` and `nice_t_test()`**
+```{r}
+library(microbenchmark)
+library(rempsyc)  # for nice_t_test()
+
+results <- nice_t_test(data = mtcars,
+            response = "mpg",
+            group = "vs",
+            warning = FALSE,
+            var.equal = TRUE)
+
+results2 <- t.test(data=mtcars, mpg ~ vs, 
+                   var.equal = TRUE)
+```
+
+### **View the Results for the `t.test()` and `nice_t_test()` Functions**
+```{r}
+results
+```
+
+```{r}
+results2
+```
+
+### **Benchmark t.test() vs nice_t_test()**
+```{r}
+microbenchmark(
+  base_t_test = {
+    res1 <- t.test(data=mtcars, 
+                   mtcars$mpg ~ mtcars$vs, 
+                   var.equal = TRUE)
+  },
+  nice_test_results = {
+    res2 <- nice_t_test(data = mtcars,
+            response = "mpg",
+            group = "vs",
+            warning = FALSE,
+            var.equal = TRUE)
+  },
+  times = 100L
+)
+```
+
+
+## ✅ Additional Question**Combining Functions in a Pipeline**
+
+Chaining operations with the `%>%` pipe operator from `dplyr` makes code easier to read and maintain. You can combine `purrr` with piping to perform multi-step data transformations efficiently.
+
+```{r}
+library(dplyr)
+library(purrr)
+
+# Generate numbers 1 to 10, square them, and compute the mean
+result <- 1:10 %>%
+  map_dbl(~ .x^2) %>%
+  mean()
+
+print(result)
+```
+
+---
+
+

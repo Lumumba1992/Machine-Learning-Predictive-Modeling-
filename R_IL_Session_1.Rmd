@@ -1,0 +1,426 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+# Intermediate Level: R for Data Science
+_________________________________________
+Designed for learners who already have basic R programming skills (e.g., familiarity with syntax, data structures, and simple data manipulation).
+
+## Prerequisites:
+ •	Basic R programming (vectors, data frames, loops, functions).
+ 
+ •	Familiarity with dplyr, ggplot2, and basic statistics.
+ 
+ •	Experience importing/exporting data in R.
+
+## Duration: 4-6 Sessions | Level: Intermediate
+
+## Course Objectives:
+By the end of this course, students will:
+
+1.	Master advanced data wrangling and visualization techniques.
+
+2.	Apply statistical and machine learning models to real-world datasets.
+
+3.	Write efficient, reproducible R code using best practices.
+
+4.	Work with APIs, web scraping, and relational databases in R.
+
+5.	Build interactive dashboards and reports for data storytelling.
+
+## Session 1: Advanced Data Wrangling with tidyverse
+
+# Set a working Directory
+```{r}
+setwd("D:/New Program/Training Outline/INTERMEDIATE R TRAINING")
+```
+
+
+## Load required libraries
+```{r}
+library(tidyverse)
+library(dplyr)
+```
+
+## Review of dplyr and tidyverse
+### filter() - subset rows
+```{r}
+gss <- read.csv("GSSsubset.csv")
+head(gss)
+```
+
+### Single Filtering Function
+```{r}
+filtered_data <- gss%>%
+  filter(marital=="MARRIED")
+head(filtered_data, 10)
+```
+
+### Double Filtering Function
+```{r}
+filtered_data <- gss%>%
+  filter(marital=="MARRIED"|
+           marital=="DIVORCED")
+head(filtered_data, 10)
+```
+
+### Perform t-test on the filtered data by Marital Status
+```{r}
+t.test(income~marital, data = filtered_data)
+```
+
+```{r}
+filtered_data2 <- gss%>%
+  filter(degree=="BACHELOR"|
+           degree == "GRADUATE")
+head(filtered_data2, 10)
+```
+
+### Multiple Filtering Function for Different Variables [Match Operator Function]
+```{r}
+gss_degree <- gss %>%
+  filter(
+    degree %in% c("BACHELOR", "GRADUATE", "JUNIOR COLLEGE"),
+    marital %in% c("MARRIED", "DIVORCED")
+  )
+
+View(gss_degree)
+```
+
+```{r}
+table(gss_degree$marital,gss_degree$degree)
+```
+
+```{r}
+chisq.test(table(gss_degree$marital,gss_degree$degree))
+```
+
+### Select Functions (Selecting Rows of Interest)
+```{r}
+selected_data <- gss%>%
+  select(sex, degree, income, marital, age, hrswrk)
+
+head(selected_data)
+```
+
+## mutate() - create new variables from the existing ones
+```{r}
+mutated_data <- gss%>%
+  mutate(Salary_Category = if_else(income >=50000, "High Income", "Low Income"))
+
+head(mutated_data)
+```
+
+## arrange() - reorder rows
+```{r}
+arranged_data <- gss%>%
+  arrange(income)
+```
+
+```{r}
+arranged_data <- gss%>%
+  arrange(desc(income))
+```
+
+# summarise() - reduce data to summaries
+```{r}
+summarized_data <- gss%>%
+  group_by(degree)%>%
+  summarize(Mean_Income = mean(income),
+            Median_Income = median(income),
+            Min_Income = min(income),
+            Max_Income = max(income))%>%
+  arrange(Mean_Income)
+
+summarized_data
+```
+
+## Convert Data from Wider to Long Format and Vise Versa
+```{r}
+# pivot_longer() - wide to long format
+# pivot_wider() - long to wide format
+# separate() / unite() - split or combine columns
+# drop_na() / replace_na() - handle missing values
+```
+
+
+2. Advanced Joins with dplyr
+
+## There are different types of joins depending on how you want to merge datasets.
+
+```{r}
+df1 <- tibble(
+  id = c(1, 2, 3, 4),
+  name = c("Alice", "Bob", "Charlie", "David"))
+
+df2 <- tibble(
+  id = c(2, 3, 5),
+  score = c(85, 90, 78))
+```
+
+```{r}
+df1 <- data.frame(
+  id = c(1, 2, 3, 4),
+  name = c("Alice", "Bob", "Charlie", "David"))
+df1
+
+df2 <- data.frame(
+  id = c(2, 3, 5),
+  score = c(85, 90, 78))
+df2
+```
+
+Join Types:
+
+✅ inner_join() – Intersection (only matching keys)
+
+```{r}
+inner_join(df1, df2, by = "id")
+```
+
+✅ iFull_join() – Union (all keys from both tables)
+
+```{r}
+full_join(df1, df2, by = "id")
+```
+
+✅ semi_join() – Keep only observations in df1 that have matches in df2
+```{r}
+semi_join(df1, df2, by = "id") # Returns Alice, Bob, Charlie, David?
+```
+
+```{r}
+semi_join(df2, df1, by = "id") # Returns Alice, Bob, Charlie, David?
+```
+
+✅ anti_join() – Opposite of semi_join; keep rows in df1 without match in df2
+
+```{r}
+anti_join(df1, df2, by = "id")
+```
+
+## Lef Join Function
+```{r}
+left_join(df1, df2, by = "id")
+```
+
+## Right Join Function
+```{r}
+right_join(df1, df2, by = "id")
+```
+
+## Join Functions Using Real Data Sets from the Field
+```{r}
+inv_one <- read.csv("Sales Inventory One.csv")
+inv_two <- read.csv("Sales Inventory Two.csv")
+```
+
+### View the Inventory Data sets
+```{r}
+head(inv_one,5)
+```
+
+### Convert Character Variable to Factor and Sales Date to Date
+```{r}
+#inv_one$Sale_Date <- as.Date(inv_one$Sale_Date)
+inv_one$Category <- as.factor(inv_one$Category)
+inv_one$Region <- as.factor(inv_one$Region)
+head(inv_one, 10)
+```
+
+```{r}
+head(inv_two, 10)
+```
+
+### Inner Join
+```{r}
+inner_join(inv_one, inv_two, by = "Product_ID")
+```
+
+
+### Left Join
+```{r}
+left_join(inv_one, inv_two, by = "Product_ID")
+```
+
+### Right Join
+```{r}
+right_join(inv_one, inv_two, by = "Product_ID")
+```
+
+## 3. Reshaping Data with pivot_longer() and pivot_wider()
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(stringr)
+library(lubridate)
+library(ggplot2)
+
+# In-built dataset
+data("airquality")  # Air pollution measurements in NYC, 1973
+head(airquality)
+```
+
+### Pivoting: convert wide to long
+```{r}
+long_df <- airquality %>%
+  pivot_longer(cols = c(Ozone, Solar.R, Wind, Temp), 
+               names_to = "variable", 
+               values_to = "value")
+
+long_df
+```
+
+### Pivoting: convert long to wide
+```{r}
+wide_df <- long_df %>%
+  pivot_wider(names_from = variable, values_from = value)
+
+wide_df
+```
+
+
+## 4. Handling Missing Data
+### Remove Rows with NAs
+```{r}
+head(airquality)
+str(airquality)
+```
+
+```{r}
+clean_df <- airquality %>% drop_na()
+head(clean_df)
+str(clean_df)
+```
+
+## Replace NAs with Specific Values
+```{r}
+head(airquality)
+View(airquality)
+```
+
+```{r}
+Missing_value <- colSums(is.na(airquality))
+Missing_value
+```
+
+```{r}
+library(psych)
+describe(airquality)
+```
+
+```{r}
+View(airquality %>%
+  fill(Ozone, .direction = "up"))
+```
+
+```{r}
+airquality %>%
+  #arrange(Month, Day) %>%
+  #group_by(Month) %>%
+  fill(Ozone, .direction = "down")
+```
+
+### Replace NA with median
+```{r}
+describe(airquality)
+```
+
+```{r}
+airquality %>%
+  mutate(Ozone = if_else(is.na(Ozone), 
+                        median(Ozone, na.rm = TRUE), Ozone))
+```
+
+### Replace NA with mean
+```{r}
+airquality %>%
+  mutate(Ozone = ifelse(is.na(Ozone), 
+                        mean(Ozone, na.rm = TRUE), Ozone))
+```
+
+### 5. Working with Strings using stringr
+```{r}
+# String manipulation on cut labels
+data("diamonds")  # from ggplot2
+head(diamonds)
+```
+
+### Mutate 
+This code takes the `diamonds` dataset from the `ggplot2` package and performs a series of transformations using the `dplyr` and `stringr` packages. First, the `mutate()` function is used to create three new variables: `cut_lower`, which converts the text in the `cut` column to lowercase using `str_to_lower()` for standardization; `clarity_abbr`, which extracts the first two characters from each entry in the `clarity` column using `str_sub(clarity, 1, 2)`, effectively abbreviating the clarity levels; and `cut_detect`, a logical variable that checks whether the word "Ideal" appears in the `cut` column using `str_detect()`, returning `TRUE` if it does and `FALSE` otherwise. After creating these new variables, the `select()` function is used to retain only the original `cut` and `clarity` columns, along with the three new columns (`cut_lower`, `clarity_abbr`, and `cut_detect`), giving a streamlined view of the modified dataset for inspection or further analysis.
+
+```{r}
+diamonds %>%
+  mutate(
+    cut = str_to_lower(cut),
+    clarity = str_sub(clarity, 1,2),
+    cut_detect = str_detect(cut, "Ideal")
+  ) 
+#%>%
+  #select(cut, cut_lower, clarity, clarity_abbr, cut_detect)
+```
+
+## 6. Working with Dates using lubridate
+### Dates
+This code first enriches the existing `airquality` data frame by using `mutate()` to add a new column named `date`, which combines the separate `Month` and `Day` columns with the fixed year 1973 into a proper Date object via `make_date()`. With this new temporal variable in place, the second pipeline then narrows down the dataset to two columns—`date` and `Ozone`—and applies a filter that retains only those rows where the month component of the `date` is equal to 7, effectively extracting all observations of ozone levels recorded in July 1973.
+
+```{r}
+head(airquality)
+```
+
+```{r}
+airquality <- airquality %>%
+  mutate(date = make_date(year = 1973, month = Month, day = Day))
+
+airquality
+```
+
+### Make a Simple Line Plot
+```{r}
+clean <- airquality %>%
+  mutate(Ozone = if_else(is.na(Ozone), 
+                        mean(Ozone, na.rm = TRUE), Ozone))
+clean
+```
+
+```{r}
+ggplot(data = clean, aes(x = date, y = Ozone))+
+  geom_line()
+
+```
+
+### Select the Date and Filter by Month (July=7)
+```{r}
+clean %>%
+  select(date, Ozone) %>%
+  filter(month(date) == 7)
+```
+
+## Practice Exercise
+
+```{r}
+students <- tibble(
+  student_id = 101:105,
+  name = c("John", "Sarah", "Mike", "Emily", "David"))
+
+students
+```
+
+```{r}
+grades <- tibble(
+  student_id = c(101, 103, 105),
+  math_score = c(88, 92, 75),
+  eng_score = c(90, 85, 80))
+
+grades
+```
+
+1. Perform an inner join to get students who have grades.
+2. Use pivot_longer() to reshape the scores into long format (subject and score).
+3. Add a new column indicating whether each score is above 85.
+4. Filter only students whose math score is above 85.
+5. Create a new data frame with the average score for each student.
+
+

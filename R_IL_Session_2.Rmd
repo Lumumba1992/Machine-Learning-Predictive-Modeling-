@@ -1,0 +1,160 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+## **Session 2: Functional Programming & Efficient Coding**
+
+---
+
+### **Functional Programming with `purrr`**
+
+The `purrr` package is part of the `tidyverse` and provides a set of tools to work with functions and iterations in a more consistent and readable way than base R.
+
+* `map()` functions are used to apply a function to each element of a list or vector and return the result.
+* Variants include:
+
+  * `map()`: returns a list
+  * `map_dbl()`, `map_chr()`, `map_int()`: return atomic vectors
+  * `map_df()`: returns a data frame
+* This approach is often more elegant and safer than using traditional `for` loops.
+
+---
+
+### **Anonymous Functions & Tilde (`~`) Syntax**
+
+* Anonymous functions are functions defined on the fly, often when passed as arguments to another function.
+* In `purrr`, anonymous functions can be written more concisely using the tilde syntax:
+
+```{r}
+map(1:5, ~ .x + 1)
+```
+
+Here, `.x` represents each element in the input vector.
+
+---
+
+### **Base R `apply()` Family**
+
+* These functions allow you to apply a function over elements of a data structure (like matrix rows or list elements):
+
+  * `apply()`: use with matrices or data frames
+  * `lapply()` / `sapply()`: work with lists and vectors
+  * `tapply()`: applies a function over subsets of a vector, grouped by another vector (useful for grouped operations)
+* They help avoid writing loops and can improve performance and readability.
+
+---
+
+### **Parallel Computing with `furrr` and `parallel`**
+
+* `furrr` is the parallel version of `purrr`, integrating with `future` to parallelize operations with `map()` functions.
+* `parallel` is a base R package that provides tools like `mclapply()` and `parLapply()` for leveraging multiple CPU cores.
+* These tools help speed up computations that would otherwise be slow when processing large data or repeated simulations.
+
+---
+
+### **Benchmarking and Profiling**
+
+* `microbenchmark` is used to compare the speed of different approaches to solving the same problem.
+* `profvis` is used for profiling your R code to see where time is being spent, making it easier to find performance bottlenecks in larger scripts or functions.
+
+---
+
+## **1. Writing Efficient Loops with purrr::map()**
+
+# Example: Compute the mean of each numeric column in 'mtcars'
+```{r}
+library(purrr)
+map(mtcars, mean)  # Returns a list
+```
+
+### Return a named numeric vector instead
+```{r}
+map_dbl(mtcars, mean)
+```
+
+## 🌀 **2. Anonymous Functions and ~ Syntax**
+
+### Add 10 to each element of a numeric vector
+```{r}
+map(1:5, ~ .x + 10)
+```
+
+```{r}
+map_dbl(1:5, ~ .x + 10)
+```
+
+## More complex example: Standardize each numeric column
+```{r}
+library(purrr)
+library(dplyr)
+
+# Standardize each numeric column in mtcars
+standardized <- map(mtcars, ~ (.x - mean(.x)) / sd(.x))  # Returns a list
+
+# Convert to tibble or data frame
+standardized_df <- as_tibble(standardized)
+
+# View the first few rows
+head(standardized_df)
+```
+
+## 🧮 **3. Advanced Usage of apply() Family Functions**
+```{r}
+# apply() to calculate row and column means of the built-in 'airquality' dataset
+data("airquality")
+head(airquality)
+```
+
+### Column-wise mean, excluding NA
+```{r}
+apply(airquality, 2, 
+      function(x) mean(x, na.rm = TRUE))
+```
+
+### lapply() and sapply()
+```{r}
+list <- lapply(airquality[, 1:4], summary)   # Returns a list
+list
+```
+
+### Check if it is a list
+```{r}
+is.list(list)
+```
+
+### tapply(): Mean Ozone by Month
+```{r}
+tapply(airquality$Ozone, airquality$Month, mean, na.rm = TRUE)
+```
+
+## **5. Benchmarking and Optimizing Code**
+```{r}
+library(microbenchmark)
+```
+
+### Compare performance of three mean functions
+The given R code uses the `microbenchmark()` function to compare the performance (execution speed) of three different methods for computing the mean of the `mpg` (miles per gallon) variable in the built-in `mtcars` dataset. The `mtcars$mpg` is a numeric vector representing fuel efficiency for various car models. The first method, labeled `base`, uses the base R `mean()` function directly on the `mpg` vector, which is the most straightforward and efficient way to compute the mean. The second method, labeled `purrr`, uses the `map_dbl()` function from the `purrr` package, which applies the `mean()` function to the `mpg` column, wrapped in a list-like data frame (`mtcars["mpg"]`), and returns a numeric vector. Although this method works, it is slightly more complex and may not be as efficient as the base function for a single column. The third method, labeled `apply`, uses the base R `apply()` function to apply `mean()` across the columns of the one-column data frame `mtcars["mpg"]`. This method treats the data as a matrix and applies the function along the second dimension (columns). The `times = 100` argument tells `microbenchmark()` to run each method 100 times to provide reliable timing comparisons. The output is a summary of execution times, helping users assess which method is fastest and most efficient.
+
+```{r}
+microbenchmark(
+  base = mean(mtcars$mpg),
+  purrr = map_dbl(mtcars["mpg"], mean),
+  apply = apply(mtcars["mpg"], 2, mean),
+  times = 100
+)
+```
+
+### Profiling a code block
+```{r}
+library(profvis)
+
+profvis({
+  for (i in 1:1000) {
+    sqrt(runif(1000))
+  }
+})
+
+```
+
+

@@ -1,0 +1,240 @@
+---
+title: "PRINCIPLE COMPONENTS ANALYSIS"
+author: "Lumumba Wandera Victor"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, comment = NA, 
+                      fig.height = 8, fig.width = 8, dpi = 300,)
+```
+
+# PRINCIPAL COMPONENT ANALYSIS
+Principal Component Analysis (PCA) is a widely used dimensionality reduction technique in data analysis and machine learning. It aims to simplify complex datasets while preserving as much of the original information as possible. PCA works by transforming the original features into a new set of orthogonal (uncorrelated) features called principal components. These components are ordered in such a way that the first component explains the maximum variance in the data, the second component explains the second most, and so on.
+
+The first step in PCA involves centering the data by subtracting the mean from each feature, ensuring that the data has a mean of zero. Then, PCA calculates the covariance matrix of the centered data, which captures the relationships between the features. The eigenvectors and eigenvalues of this covariance matrix are computed. The eigenvectors represent the direction of maximum variance in the data, and the eigenvalues indicate the amount of variance explained by each eigenvector. These eigenvectors are the principal components, and they form an orthogonal basis for the data.
+
+In practice, PCA is used for various purposes, such as data compression, visualization, and noise reduction. By retaining only a subset of the top principal components that explain most of the variance, you can reduce the dimensionality of the data while maintaining its essential structure. This can be particularly useful for visualizing high-dimensional data or for speeding up machine learning algorithms that suffer from the curse of dimensionality. However, it's essential to keep in mind that PCA assumes linear relationships between variables, and it may not work well for data with nonlinear dependencies.
+
+In summary, PCA is a powerful technique for dimensionality reduction that transforms high-dimensional data into a lower-dimensional representation while preserving as much variance as possible. It relies on the computation of eigenvectors and eigenvalues of the covariance matrix and can be applied to a wide range of data analysis tasks, making it a fundamental tool in the toolkit of data scientists and machine learning practitioners.
+
+## IRIS DATA SET
+The Iris dataset is a well-known dataset in the field of machine learning and statistics. It was introduced by the British biologist and statistician Ronald A. Fisher in 1936. The dataset consists of 150 samples of iris flowers from three different species: Setosa, Versicolor, and Virginica. Each sample has four features: sepal length, sepal width, petal length, and petal width, all measured in centimeters. The primary purpose of this dataset is to serve as a benchmark for classification and pattern recognition algorithms. Researchers often use it for tasks like supervised learning, clustering, and data visualization. It's a simple and widely used dataset for practicing and demonstrating various machine learning techniques.
+```{r}
+data <- iris
+head(data,5)
+```
+
+### Check the structure
+```{r}
+str(data)
+```
+
+We are going to use Iris data with 150 observations with 5 variables. Among the five variable four are numeric with one categorical variable. Check the summary of the data set using the command below
+```{r}
+library(psych)
+describe(data)
+```
+
+The variable we are seeing have different scales, it therefore a good idea to normalize the data. Data normalization help in ensuring that one variable does not overshadow other variables. For the species variable, each species has fifty observations. 
+
+### Data Partitioning
+This is fist and most important step in machine learning. Partitioning the data into training and testing. 
+```{r}
+set.seed(342)
+ind <- sample(2, nrow(data),
+              replace = TRUE,
+              prob = c(0.8, 0.2))
+training <- data[ind == 1,] ## this is the training data set
+testing <- data[ind ==2,] ### this is the testing data set
+```
+
+```{r}
+dim(training)
+dim(testing)
+```
+
+We are going make use of the variable "psych"
+```{r}
+library(psych)
+library(sjPlot)
+frq(data$Species)
+```
+
+Now, we want to see the correlation among independent variables. 
+```{r}
+pairs.panels(training[,-5],
+             gap = 0,
+             bg = c("red","yellow","blue")[training$Species],
+             pch = 21)
+```
+
+This is the plot that we get with low lower triangular part giving the scatter plot and species are color coded and the part triangular part give the correlation coefficient. The correlation coefficient among independent variables is very high, that give rise to multicollinearity problem. In such cases, the estimate will be unstable with inaccutae predictions. One way of handling such cases is the application of principal component analysis. 
+
+## Principal Component Analysis
+The use of center and scale as TRUE helps to ensure that before performance of the principal component analysis, all the four variables are normalized, that is, with a mean of zero and a variance of one. 
+```{r}
+pc <- prcomp(training[,-5],
+             center = TRUE,
+             scale. = TRUE)
+```
+
+Check the attributes stored in pc object
+```{r}
+attributes(pc)
+```
+
+We now check what is contained in all the attributes, for example we can check what is contained in center attribute
+```{r}
+pc$center
+```
+
+### Check from the training data set
+```{r}
+mean(training$Sepal.Length)
+```
+
+```{r}
+pc$scale
+sd(training$Sepal.Length)
+```
+
+### Print Object pc
+```{r}
+print(pc)
+```
+
+When we print pc, we get standard deviation and rotations which are also called loadings. Because we have four variable, we will have four principal components, that is PC1, C2, PC3, and PC4. Each principal component is a normalized linear combinations of the original variable. Rotations of loadings are the coefficients of continous variables. The values we are seeing in the matrix above will lie between -1 and 1. From the results above, we can see that PC1 increases as sepal length, petal length and petal width increases. While on the other hand, as PC1 increases, Sepal width decreases.
+
+### Summary of Principal Components
+```{r}
+summary(pc)
+```
+
+From the results above, the principal component 1 (PC1) captures the majority of the variability (74.28%) while PC2 capture 21.67%, PC3 captures 3.515% and finally PC4 captures 0.539%. Again looking at the cumulative proportion, when we reach PC2, mores than 95% of the variability has been explained (95.84%). Principal 3 and 4 do not play impotant role in terms of capturing the variability in independent variables. We can now say that PC1 and PC2 captures the majority of the variability. 
+
+### Orthogonality of the Principal Component
+The orthogonality of principal components is a fundamental concept in Principal Component Analysis (PCA) and plays a crucial role in the dimensionality reduction process. In PCA, the goal is to find a set of new orthogonal axes (principal components) in the data space that captures the maximum variance. Here's a detailed explanation of why these principal components are orthogonal:
+
+*Centering the Data:* PCA begins by centering the data, which means subtracting the mean of each feature from the data points. This step ensures that the data has a mean of zero for each feature, which simplifies subsequent calculations.
+
+*Covariance Matrix:* The next step in PCA involves calculating the covariance matrix of the centered data. The covariance matrix is a square matrix where each element represents the covariance between two features. Importantly, the covariance matrix is symmetric, meaning that the covariance between feature A and feature B is the same as the covariance between feature B and feature A.
+
+*Eigenvalue Decomposition:* PCA proceeds by performing eigenvalue decomposition on the covariance matrix. This involves finding the eigenvalues and corresponding eigenvectors of the matrix. The eigenvectors are the directions in the original feature space, and the eigenvalues represent the amount of variance explained by each eigenvector.
+
+*Orthogonality Emerges:* The key observation is that the eigenvectors (principal components) obtained from the eigenvalue decomposition of the covariance matrix are orthogonal to each other. This orthogonality arises from the properties of the covariance matrix. Here's why:
+
+### The covariance matrix is symmetric, as mentioned earlier.
+*Symmetric matrices always have orthogonal eigenvectors.*
+In other words, the eigenvectors extracted from a symmetric matrix are perpendicular to each other.
+Orthogonal Principal Components: As a result of this property, the principal components obtained from PCA are orthogonal axes in the original feature space. This orthogonality means that they are uncorrelated with each other, capturing different directions of maximum variance in the data. The first principal component represents the direction of maximum variance, the second principal component represents the second most significant variance, and so on.
+
+*Dimensionality Reduction:* The orthogonality of principal components allows for efficient dimensionality reduction. By selecting a subset of the principal components and projecting the data onto these components, you can reduce the dimensionality of the data while preserving most of its variance. This is particularly valuable in cases where the original data has a high dimensionality, as it simplifies analysis and visualization.
+
+In summary, the orthogonality of principal components in PCA emerges from the properties of the covariance matrix, which is symmetric. This orthogonality ensures that the principal components capture different directions of maximum variance in the data, making PCA a powerful technique for dimensionality reduction and data analysis.
+
+### Create the Scatter Plot
+We are going to use pairs.panels() function, the components are stored in x
+```{r}
+pairs.panels(pc$x,
+             gap = 0,
+             bg = c("red","yellow","blue")[training$Species],
+             pch = 21)
+```
+
+The correlation correlation coefficients are zero, implying that there is no correlation between the four independent variables. Since the principal components are orthogonal to each other, the correlation between them is always zero. This helps us to get rid of multicollinearity problem. 
+
+### Bi-plot
+```{r fig.width=10, fig.height=10}
+library(devtools)
+library(ggbiplot)
+g <- ggbiplot(pc,
+              obs.scale = 1,
+              var.scale = 1,
+              groups = training$Species,
+              ellipse = TRUE,
+              circle = TRUE,
+              ellipse.prob = 0.75)
+g <- g + scale_color_discrete(name = '')
+g <- g + theme(legend.direction = 'horizontal',
+               legend.position =  'top') 
+print(g)
+```
+
+On the x-axis we have PC1 which explained 74.3% of the variability in the independent variable, while on y-axis we have PC2 which explained approximately 21.7% of the variability in independent variables. Species are color coded as we see. The ellipse are made in a way that it can capture 68% of the data, as seen the code above. The distance from one arrow to the other, tell more about the correlation between the two variables. For instance, the correlation between Petal Length and Petal Width are strongly correlated. You can check from the previous (first) correlation graph. Similarly, Sepal length seems to have a high correlation with Petal length and petal width. However the correlation between Sepal width and all the other is very low. Additionally, the correlation between PC1 and Sepal length, petal length and petal with is positive while Sepal width and PC1 have a negative correlation. It is important to note that PC2 has a negative correlation with all the variables. However, it is good to note that PC2 has a higher negative correlation with Sepal width. 
+
+## Prediction With Principal Components
+```{r}
+trg <- predict(pc, training)
+head (trg,20)
+```
+
+### Screeplot
+```{r}
+screeplot(pc, main = "Screeplot of Principal Components")
+```
+
+### Plot the Principal Components to Determine the Bending Arm
+```{r}
+plot(pc, type = "lines", main = "Screeplot of Principal Components")
+```
+
+### Add the PCs to our training data
+```{r}
+trg <- data.frame(trg, training[5])
+head(trg,5)
+```
+
+### Add the PCs to our testing data
+```{r}
+tst <- predict(pc, testing)
+tst <- data.frame(tst, testing[5])
+head(tst,5)
+```
+
+Our data is now ready for further analysis, in this case, we are going to use multinomial logistic regression model with PCs. We are going to use PC1 and PC2 only because they have more than 95% of the variability capture
+```{r}
+library(nnet)
+trg$Species <- relevel(trg$Species, ref = "setosa")
+mymodel <- multinom(Species~ PC1 + PC2, data = trg)
+summary(mymodel)
+```
+
+### Confusion Matric and Misclassification Error
+```{r}
+library(caret)
+p <- predict(mymodel, trg)
+confusionMatrix(p, trg$Species)
+```
+
+### Interpretation
+The provided information represents the performance evaluation of a classification model through a confusion matrix and various statistical metrics. The confusion matrix reveals that the model has correctly identified 39 samples of the "setosa" class, 38 samples of the "versicolor" class, and 35 samples of the "virginica" class, with very few misclassifications. Overall, the model demonstrates a high accuracy of 92.56%, significantly outperforming the No Information Rate (NIR) of 35.54%. The Kappa statistic also indicates substantial agreement between predictions and actual values. In a class-specific analysis, the model shows good sensitivity, specificity, positive predictive value (PPV), and negative predictive value (NPV) across all classes, reflecting its ability to correctly classify samples from each class. Additionally, the balanced accuracy metric indicates a well-balanced performance across classes. Overall, this model appears to perform impressively well in classifying the three classes, with a particular strength in distinguishing the "setosa" class and reasonable performance in the "versicolor" and "virginica" classes.
+
+### Confusion Matrix and Misclassification on the Testing Data
+```{r}
+p1 <- predict(mymodel, tst)
+confusionMatrix(p1, tst$Species)
+```
+
+## PALMER PENGUINS DATA SET
+```{r}
+library(palmerpenguins)
+penguins$year <- NULL
+penguins$island <- NULL
+penguins$sex <- NULL
+head(penguins,5)
+attach(penguins)
+```
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,236 @@
+---
+title: "Advanced Data Visualization in R"
+author: "Tutor: Lumumba Wandera Victor"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+### Load the Following Required Packages
+```{r}
+library(ggplot2)
+library(plotly)
+library(ggiraph)
+library(sf)
+library(leaflet)
+library(ggmap)
+library(ggrepel)
+library(ggridges)
+library(patchwork)
+library(dplyr)
+```
+
+## 1. Custom Themes and Scales
+Certainly! Here are the **explanatory notes** for each line of the code (without repeating the code itself):
+
+---
+### Code Explanation
+1. **Initializes a `ggplot` object** using the `mtcars` dataset. Sets aesthetics: `wt` (weight) on the x-axis, `mpg` (miles per gallon) on the y-axis, and uses the number of cylinders (`cyl`) as a grouping/coloring variable. `factor(cyl)` ensures that cylinder values are treated as categorical, not continuous.
+
+2. **Adds a scatter plot layer** (`geom_point`) to visualize each car as a point. The `size = 4` argument makes the points larger and more visible.
+
+3. **Applies a custom color palette** from ColorBrewer. `"Set1"` is a vibrant palette, good for distinguishing multiple categories visually (like 4, 6, and 8 cylinders).
+
+4. **Sets the theme to `theme_bw`**, which gives the plot a clean black-and-white background. The `base_size = 14` makes all text (title, axes, labels) more readable.
+
+5. **Adds informative labels** to the plot. This includes a main title, x- and y-axis titles, and a legend title for the color scale, making the chart self-explanatory.
+
+6. **Displays the final plot** by calling the `ggplot` object `p`.
+
+---
+
+Let me know if you'd like this saved as R Markdown or need notes for the next visualization concept.
+
+```{r custom-theme}
+# Basic ggplot with custom theme and color scale
+p <- ggplot(mtcars, aes(x = wt, y = mpg, color = factor(cyl))) +
+  geom_point(size = 2) +
+  scale_color_brewer(palette = "Set1") +  # Custom color scale
+  theme_bw(base_size = 14) +  # Custom minimal theme
+  labs(title = "MPG vs Weight by Cylinder",
+       x = "Weight",
+       y = "Miles Per Gallon",
+       color = "Cylinders")
+
+p
+```
+
+---
+## 2. Faceting and Multi-Panel Plots
+
+### **Faceting with facet_wrap**
+
+* **`ggplot(mtcars, aes(x = wt, y = mpg))`**: Initializes a ggplot object using the `mtcars` dataset, mapping the x-axis to car weight (`wt`) and the y-axis to miles per gallon (`mpg`).
+
+* **`geom_point()`**: Adds scatter plot points to represent each observation.
+
+* **`facet_wrap(~cyl)`**: Splits the plot into multiple panels (facets), one for each unique value of the `cyl` variable (number of cylinders), making it easy to compare groups.
+
+* **`theme_bw()`**: Applies a black-and-white theme for a cleaner, minimalistic appearance.
+
+* **`labs(title = "Faceted Plot by Cylinder Count")`**: Adds a title to the plot for context and readability.
+
+```{r faceting}
+ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point() +
+  facet_wrap(~cyl) +
+  theme_bw() +
+  labs(title = "Faceted Plot by Cylinder Count")
+```
+
+### **Faceting with facet_grid**
+
+* **`ggplot(mtcars, aes(x = wt, y = mpg))`**: Sets up the plot with `mtcars` data, mapping weight (`wt`) to the x-axis and miles per gallon (`mpg`) to the y-axis.
+
+* **`geom_point()`**: Plots each data point as a dot, showing the relationship between car weight and fuel efficiency.
+
+* **`facet_grid(gear ~ cyl)`**: Creates a grid of plots arranged by the number of gears (rows) and cylinders (columns). Each combination of `gear` and `cyl` gets its own panel, allowing for more detailed comparisons across two categorical variables.
+
+* **`labs(title = "Facet Grid by Gears and Cylinders")`**: Adds a plot title for clear interpretation of what the facets represent.
+
+```{r}
+ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point() +
+  facet_grid(gear ~ cyl) +
+  labs(title = "Facet Grid by Gears and Cylinders")
+```
+
+**Note**: `facet_wrap` creates plots for each level of one variable. `facet_grid` allows multi-variable splitting into a grid layout.
+
+---
+
+## 3. Interactive Plots with plotly and ggiraph
+### **Interactive Plot with plotly**
+Here are the notes for each part of the code involving Plotly interactivity:
+
+* **`ggplot(mtcars, aes(x = wt, y = mpg, text = rownames(mtcars)))`**: Initializes a ggplot object with `mtcars` data, mapping weight (`wt`) and miles per gallon (`mpg`), and sets up custom hover text using the row names of the dataset.
+
+* **`geom_point(aes(color = factor(cyl)))`**: Adds scatter points to the plot, colored by the number of cylinders (`cyl`). The `factor()` function ensures that the cylinder values are treated as categorical.
+
+* **`labs(title = "Interactive Plot with Plotly")`**: Adds a title to the static ggplot.
+
+* **`ggplotly(p_plotly, tooltip = "text")`**: Converts the ggplot object to an interactive Plotly plot, using the `text` aesthetic (car names) as the tooltip content when hovering over points.
+
+```{r plotly-interactive}
+p_plotly <- ggplot(mtcars, aes(x = wt, y = mpg, text = rownames(mtcars))) +
+  geom_point(aes(color = factor(cyl))) +
+  labs(title = "Interactive Plot with Plotly")
+
+ggplotly(p_plotly, tooltip = "text")
+```
+
+### **Interactive Plot with ggiraph**
+* **`ggplot(mtcars, aes(x = wt, y = mpg))`**: Sets up the base ggplot object with `mtcars` data, mapping weight to the x-axis and miles per gallon to the y-axis.
+
+* **`geom_point_interactive(aes(tooltip = rownames(mtcars)))`**: Plots interactive points using `ggiraph`, where each point displays a tooltip showing the car name (from the row names of the dataset) when hovered over.
+
+* **`theme_minimal()`**: Applies a clean, minimal visual theme to the plot.
+
+* **`girafe(ggobj = g)`**: Renders the ggplot object `g` as an interactive HTML widget using `girafe()`, enabling tooltips and mouse interactivity in a browser or RMarkdown output.
+
+```{r ggiraph-interactive, message=FALSE, warning=FALSE}
+library(ggiraph)
+g <- ggplot(mtcars, aes(x = wt, y = mpg)) +
+  geom_point_interactive(aes(tooltip = rownames(mtcars))) +
+  labs(title = "Interactive Plot with ggiraph",
+       x = "wt",
+       y = "mpg") +
+  theme_minimal()
+girafe(ggobj = g)
+```
+
+
+**Note**: `ggplotly()` makes plots interactive with hover info. `ggiraph` adds custom tooltips and interactivity to ggplot geoms.
+
+---
+
+## 4. Geospatial Visualization
+### **# Basic Leaflet map with markers**
+
+* **`leaflet()`**: Initializes an empty Leaflet map widget.
+
+* **`addTiles()`**: Adds the default OpenStreetMap tile layer as the map's background (the base map).
+
+* **`addMarkers(lng = 36.8219, lat = -1.2921, popup = "Nairobi")`**: Places a marker on the map at the specified longitude (36.8219) and latitude (-1.2921) coordinates, which correspond to Nairobi, and attaches a popup label that appears when the marker is clicked.
+
+```{r leaflet-basic}
+leaflet() %>%
+  addTiles() %>%
+  addMarkers(lng = 34.1053, lat = 0.4633, popup = "Busia")
+```
+
+#### **Using sf for spatial data (example with US states)**
+Here are the notes for the simple spatial plot using **sf**:
+
+* **`nc <- st_read(system.file("shape/nc.shp", package="sf"))`**: Reads a shapefile included in the `sf` package (`nc.shp`), which contains spatial data for North Carolina counties, and stores it as an `sf` (simple features) object named `nc`.
+
+* **`plot(nc["BIR74"], main = "BIR74 Birth Data in NC Counties")`**: Creates a basic plot of the `BIR74` variable (birth counts in 1974) from the `nc` spatial data, coloring counties according to birth data values. The `main` argument adds a title describing the plot.
+
+```{r sf-visualization, warning=FALSE, message=FALSE}
+nc <- st_read(system.file("shape/nc.shp", package="sf"))
+nc
+```
+
+### **Basic sf plot**
+```{r}
+plot(nc["BIR79"], main = "BIR79 Birth Data in NC Counties")
+```
+
+**Note**: `leaflet()` is for interactive web maps. `sf` is used for static maps and handling shapefiles/geometries.
+
+---
+
+## 5. Advanced ggplot Extensions
+### **Using ggrepel to avoid overlapping text**
+
+* **`ggplot(mtcars, aes(x = wt, y = mpg, label = rownames(mtcars)))`**: Sets up the ggplot object with `mtcars` data, mapping car weight (`wt`) to the x-axis, miles per gallon (`mpg`) to the y-axis, and assigns car names (row names) as labels for points.
+
+* **`geom_point()`**: Adds scatter plot points representing each car’s data.
+
+* **`geom_text_repel(max.overlaps = Inf)`**: Adds text labels that repel each other to avoid overlapping, ensuring all labels (car names) are readable. The `max.overlaps = Inf` argument removes the default limit on the number of overlapping labels allowed.
+
+* **`labs(title = "Advanced ggplot Extension")`**: Adds a descriptive title to the plot for context.
+
+```{r ggrepel-example, fig.height=12, fig.width=14}
+p <- ggplot(mtcars, aes(x = wt, y = mpg, label = rownames(mtcars))) +
+  geom_point() +
+  geom_text_repel(max.overlaps = Inf)+
+  labs(title = "Advanced ggplot Extension")
+
+p
+```
+
+### **Using ggridges for density ridges**
+
+* **`library(ggridges)`**: Loads the `ggridges` package, which enables ridge plots (also called joy plots) for visualizing distributions.
+
+* **`ggplot(iris, aes(x = Sepal.Length, y = Species))`**: Initializes a ggplot with the `iris` dataset, mapping sepal length (`Sepal.Length`) to the x-axis and species (`Species`) to the y-axis (used to separate ridges).
+
+* **`geom_density_ridges()`**: Adds density ridge plots that show the distribution (density) of sepal length for each species as overlapping ridges stacked vertically.
+
+* **`labs(title = "Density Ridges by Species")`**: Adds a title that explains the plot shows density ridges grouped by species.
+
+```{r ggridges-example}
+library(ggridges)
+ggplot(iris, aes(x = Sepal.Length, y = Species)) +
+  geom_density_ridges() +
+  labs(title = "Density Ridges by Species")
+```
+
+### **Using patchwork for combining plots**
+
+* **`p1 <- ggplot(mtcars, aes(wt, mpg)) + geom_point()`**: Creates the first plot `p1`, a scatter plot showing the relationship between car weight (`wt`) and miles per gallon (`mpg`).
+
+* **`p2 <- ggplot(mtcars, aes(factor(cyl), mpg)) + geom_boxplot()`**: Creates the second plot `p2`, a boxplot comparing miles per gallon (`mpg`) across different cylinder counts (`cyl` treated as a factor/categorical variable).
+
+* **`p1 + p2`**: Uses the **patchwork** syntax to combine the two plots side by side into a single layout, allowing easy visual comparison. This is more convenient than using grid or cowplot.
+
+```{r patchwork-example}
+p1 <- ggplot(mtcars, aes(wt, mpg)) + geom_point()
+p2 <- ggplot(mtcars, aes(factor(cyl), mpg)) + geom_boxplot()
+
+p1 + p2  # Combine side by side
+```
+
+**Note**: `ggrepel` improves label placement. `ggridges` creates ridge density plots. `patchwork` allows combining plots intuitively.
+
+

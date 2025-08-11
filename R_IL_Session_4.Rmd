@@ -1,0 +1,645 @@
+---
+title: "Session Four: Regression, Correlations Analysis and Hypothesis Testing"
+author: "Lumumba Wandera Victor"
+output: 
+  html_notebook: 
+    highlight: espresso
+    theme: readable
+---
+
+## **INTERMEDIATE R FOR DATA SCIENCE**
+### **Session Four: Statistical Modeling & Hypothesis Testing**
+
+### **Learning Objectives**
+- Understand the concept of regression analysis and its applications in data science.
+- Learn how to perform linear regression analysis in R.
+- Understand the concept of correlation and how to calculate correlation coefficients in R.
+- Learn how to visualize regression and correlation results using R.
+- Understand the assumptions of linear regression and how to check them.
+- Learn how to interpret regression and correlation results in R.
+- Understand the limitations of regression and correlation analysis.
+- Learn how to use regression and correlation analysis in real-world data science projects.
+
+### **Introduction**
+- Regression analysis is a statistical method used to model the relationship between a dependent variable and one or more independent variables.
+- It is widely used in data science for predictive modeling, hypothesis testing, and understanding relationships between variables.
+- Correlation analysis is a statistical method used to measure the strength and direction of the relationship between two variables. It is often used in conjunction with regression analysis to assess the strength of the relationship between the dependent and independent variables.
+
+### **Key Concepts**
+- **Regression Analysis**: A statistical method used to model the relationship between a dependent variable and one or more independent variables.
+- **Correlation Analysis**: A statistical method used to measure the strength and direction of the relationship between two variables.
+
+•	Linear regression (lm(), glm())
+- Simple linear regression using Economics data
+
+### Set Working Directory
+```{r}
+setwd("D:/New Program/Training Outline/INTERMEDIATE R TRAINING")
+```
+
+```{r}
+library(ggplot2)
+data("economics")
+head(economics)
+```
+
+### Investigate the Effect of Personal Consumption Expenditure on Personal Saving Rate
+Null Hypothesis (H₀): There is no statistically significant effect of personal consumption expenditure on the personal saving rate at 5% level of significance.
+Alternative Hypothesis (H₁): There is a statistically significant effect of personal consumption expenditure on the personal saving rate at 5% level of significance.
+
+### Fit a Linear Regression Model
+```{r}
+options(scipen =999)   ### to set the number of digits to display
+```
+
+```{r}
+model <- lm(psavert ~ pce, data = economics)
+summary(model)
+```
+
+### Interpretation of the Model Output
+- **Coefficients**: The coefficients represent the estimated change in the dependent variable (personal saving rate) for a one-unit increase in the independent variable (personal consumption expenditure).
+- **Intercept**: The intercept represents the estimated personal saving rate when personal consumption expenditure is zero.
+- **R-squared**: The R-squared value represents the proportion of variance in the dependent variable that can be explained by the independent variable.
+- **p-value**: The p-value represents the probability of observing the data given that the null hypothesis is true. A p-value less than 0.05 indicates that we can reject the null hypothesis and conclude that there is a statistically significant effect of personal consumption expenditure on the personal saving rate.
+- **Residuals**: The residuals represent the difference between the observed and predicted values of the dependent variable. They should be normally distributed and have constant variance.
+
+```{r}
+library(report)
+report(model)
+```
+
+### Visualize the Linear Regression Model
+```{r, fig.height=8, fig.width=10}
+par(mfrow = c(2,2))
+plot(model)
+```
+
+### Check for Normality of Residuals
+```{r}
+library(forecast)
+checkresiduals(model)
+```
+
+```{r}
+economics$Residuals <- model$residuals
+head(economics)
+```
+
+### **Inferential Test for Normality of Residuals**
+Null Hypothesis (H₀): The residuals are normally distributed.
+Alternative Hypothesis (H₁): The residuals are not normally distributed.
+
+### **Shapiro-Wilk Test for Normality**
+```{r}
+shapiro.test(model$residuals)
+```
+
+### **Test the Multicollinearity Assumption**
+```{r}
+library(car)
+#vif(model)
+```
+
+
+### **Test the Homoscedasticity Assumption**
+Null Hypothesis (H₀): The variance of the residuals is constant.
+Alternative Hypothesis (H₁): The variance of the residuals is not constant.
+
+### **Breusch-Pagan Test for Homoscedasticity**
+```{r}
+library(lmtest)
+bptest(model)
+```
+
+### Test the Independence of Errors Assumption
+Null Hypothesis (H₀): The residuals are independent.
+Alternative Hypothesis (H₁): The residuals are not independent.
+
+### **Durbin-Watson Test for Independence of Errors**
+```{r}
+library(lmtest)
+dwtest(model)
+```
+
+### **Multiple Linear Regression**
+```{r}
+model2 <- lm(psavert ~ pce + unemploy + pop + uempmed, data = economics)
+summary(model2)
+```
+
+### **Report the model**
+```{r}
+report(model2)
+```
+
+### **Testing the Assumptions of Multiple Linear Regression**
+
+i. **Normality of Residuals**
+```{r}
+shapiro.test(model2$residuals)
+```
+
+ii. **Multicollinearity**
+```{r}
+vif(model2)
+```
+
+iii. **Homoscedasticity**
+```{r}
+bptest(model2)
+```
+
+iv. **Independence of Errors**
+```{r}
+dwtest(model2)
+```
+
+v. **endogeneity of errors**
+```{r}
+economics$Residuals <- model2$residuals
+head(economics)
+```
+
+### **Correlation Analysis of Predictor and Residuals**
+
+### Correlations Plot using corrplot() Function
+```{r, fig.height=8, fig.width=10}
+library(corrplot)
+correlation_matrix <- cor(economics[, c("pce", "unemploy", "pop", "uempmed", "Residuals")])
+corrplot(correlation_matrix, 
+         method = "color", 
+         type = "upper", 
+         tl.col = "black", 
+         tl.srt = 45,
+         diag = TRUE,
+         addCoef.col = "black")
+```
+
+### Generalized Linear Models (GLM)
+### **Logistic Regression**
+
+**What is Logistic Regression?**
+- Logistic regression is a type of regression analysis used for prediction of outcome of a categorical dependent variable based on one or more predictor variables.
+- It is used when the dependent variable is binary (0/1, Yes/No, True/False).
+- It estimates the probability of the dependent variable being 1 (or Yes) given the values of the independent variables.
+- The logistic function is used to model the relationship between the dependent and independent variables.
+- The logistic function is defined as:-
+
+$$
+p = \left[ \frac{e^{-(\beta_1X_1 + \beta_2X_2 + ... + \beta_nX_n)}}{1 + e^{-(\beta_0 + \beta_1X_1 + \beta_2X_2 + ... + \beta_nX_n)}}\right]
+$$
+  
+where $p$ is the probability of the dependent variable being 1, $e$ is the base of the natural logarithm, and $\beta_0$, $\beta_1$, ..., $\beta_n$ are the coefficients of the independent variables $X_1$, $X_2$, ..., $X_n$
+
+### Load the Data
+```{r}
+data <- read.csv("diabetes.csv")
+head(data)
+```
+
+## **Column Names**
+```{r}
+names(data)
+```
+
+### **Convert Variables from Integer to Factor and From Character to Factor**
+```{r}
+data$diabetes <- factor(data$diabetes, 
+                        levels = c(0, 1), 
+                        labels = c("No", "Yes"))
+
+data$hypertension <- factor(data$hypertension, 
+                        levels = c(0, 1), 
+                        labels = c("No", "Yes"))
+
+data$heart_disease <- factor(data$heart_disease, 
+                        levels = c(0, 1), 
+                        labels = c("No", "Yes"))
+
+data$smoking_history <- as.factor(data$smoking_history)
+```
+
+### **Check the Frequency of Diabetes Case**
+```{r}
+library(sjmisc)
+frq(data, diabetes)
+```
+
+#### **Visualize the Frequency of Diabetes Case**
+```{r}
+library(ggplot2)
+ggplot(data, aes(x = diabetes, fill = diabetes)) +
+  geom_bar() +
+  labs(title = "Bar Plot of Diabetes Outcome Variable", x = "Diabetes", y = "Count") +
+  theme_bw()
+```
+
+### Partition the Data into Training and Testing Sets
+```{r}
+set.seed(123) 
+library(caret)
+trainIndex <- createDataPartition(data$diabetes, p = .8, 
+                                  list = FALSE, 
+                                  times = 1)
+train <- data[trainIndex, ]
+test <- data[-trainIndex, ]
+```
+
+### Check the Dimensions of the Training and Testing Sets
+```{r}
+dim(train)
+dim(test)
+```
+
+### **Set the Reference Categories**
+```{r}
+data$smoking_history <- relevel(data$smoking_history, ref = "current")
+data$hypertension <- relevel(data$hypertension, ref = "No")
+data$heart_disease <- relevel(data$heart_disease, ref = "No")
+```
+
+### **Fit a Logistic Regression Model**
+```{r}
+model <- glm(diabetes ~ ., data = train, family = binomial)
+summary(model)
+```
+
+### **Re-estimate the gplm Model by specifying the Reference Category for Categorical Variables
+```{r}
+model <- glm(diabetes ~ age + hypertension + heart_disease + 
+                smoking_history + BMI + HbA1c_level + blood_glucose_level, 
+              data = train, family = binomial)
+
+```
+
+### **Create a summary table with exponentiated coefficients**
+```{r}
+library(broom)
+library(dplyr)
+tidy_results <-tidy(model) %>%
+  mutate(
+    OR = exp(estimate),         # Odds Ratio
+    conf.low = exp(estimate - 1.96 * std.error),  # 95% CI lower
+    conf.high = exp(estimate + 1.96 * std.error)  # 95% CI upper
+  )
+tidy_results
+```
+
+```{r}
+frq(data$smoking_history)
+```
+
+### **View the Results in a Data Frame**
+```{r}
+View(tidy_results)
+```
+
+The logistic regression model was fitted to predict the likelihood of having diabetes based on several explanatory variables using the training dataset. The results show that the model is statistically significant overall, with a substantial reduction in deviance from the null deviance (46530) to the residual deviance (18143), indicating a good model fit. The Akaike Information Criterion (AIC) value is 18167, which provides a basis for model comparison if alternative models are considered.
+
+From the estimated coefficients, several predictors were found to have statistically significant associations with the presence of diabetes. Notably, HbA1c level (Estimate = 2.32, p < 2e-16) and blood glucose level (Estimate = 0.034, p < 2e-16) exhibited the strongest positive effects, suggesting that higher values in these variables substantially increase the odds of diabetes. Similarly, age (Estimate = 0.046, p < 2e-16), hypertension (Estimate = 0.725, p < 2e-16), and heart disease (Estimate = 0.778, p < 2e-16) were all positively associated with diabetes, reinforcing known clinical risk factors. Body Mass Index (BMI) also showed a positive and significant relationship (Estimate = 0.088, p < 2e-16), implying that higher BMI values are linked with increased diabetes risk.
+
+The smoking history categories show varied effects, with "never smoked" (Estimate = -0.185, p = 0.0066) and "No Info" (Estimate = -0.739, p < 2e-16) being statistically significant and associated with reduced odds of diabetes compared to the reference group (likely "current smoker"). Other categories like "former smoker" and "not current smoker" were not statistically significant at the 5% level. These results suggest that smoking history may play a nuanced role in diabetes risk and should be interpreted with caution. Overall, the model provides valuable insights into the key demographic and clinical predictors of diabetes.
+
+Certainly! Here's a detailed **interpretation of the key coefficients** from your logistic regression model, specifically in the context of **predicting diabetes**. Since this is a logistic regression (`family = binomial`), the coefficients represent the **log-odds** of the outcome (having diabetes). Positive coefficients indicate increased odds of diabetes, while negative coefficients indicate decreased odds.
+
+### 🔍 **Interpretation of Key Coefficients**
+
+1. **(Intercept = -26.86)**
+   The intercept represents the log-odds of having diabetes when all predictors are zero. While it is not typically interpretable in isolation (as "zero" values for variables like age or BMI may not make practical sense), it provides a baseline for the model.
+
+2. **Age (Estimate = 0.046)**
+   For each additional year in age, the **log-odds** of having diabetes increase by **0.046**, holding all other variables constant.
+   In terms of **odds ratio (OR)**:
+
+$$
+\exp(0.046) \approx 1.05
+$$
+
+This means **each 1-year increase in age increases the odds of having diabetes by approximately 5%**.
+
+3. **Hypertension (Estimate = 0.725)**
+Individuals with hypertension have **0.725 higher log-odds** of having diabetes compared to those without hypertension.
+
+$$
+\exp(0.725) \approx 2.07
+$$
+
+Thus, **people with hypertension are about twice as likely to have diabetes** compared to those without.
+
+4. **Heart Disease (Estimate = 0.778)**
+   Those with heart disease have higher log-odds of having diabetes.
+
+$$
+\exp(0.778) \approx 2.18
+$$
+
+So, **individuals with heart disease are about 2.2 times more likely to have diabetes**.
+
+5. **Smoking History**
+
+* **Never Smoked (Estimate = -0.185)**
+Compared to the reference category (likely "current smoker"), never smokers have **lower odds** of diabetes:
+
+$$
+\exp(-0.185) \approx 0.83
+$$
+
+So, they have **17% lower odds** of diabetes.
+
+* **No Info (Estimate = -0.739)**
+     People with no smoking history information have much lower odds:
+
+$$
+\exp(-0.739) \approx 0.48
+$$
+
+**About 52% lower odds** of diabetes compared to the reference group.
+
+* Other categories like "former" and "not current" smokers are **not statistically significant**, indicating no strong evidence of difference from the reference group.
+
+6. **BMI (Estimate = 0.088)**
+   Each unit increase in BMI increases the log-odds of diabetes by 0.088.
+
+$$
+\exp(0.088) \approx 1.09
+$$
+
+So, **a 1-unit increase in BMI increases the odds of diabetes by 9%**, highlighting obesity as a strong predictor.
+
+7. **HbA1c Level (Estimate = 2.32)**
+   This is one of the most impactful predictors.
+
+$$
+\exp(2.32) \approx 10.18
+$$
+
+Meaning **each 1-unit increase in HbA1c level increases the odds of diabetes by more than 10 times**.
+
+8. **Blood Glucose Level (Estimate = 0.0335)**
+Each unit increase in blood glucose level raises the odds of diabetes by:
+
+$$
+\exp(0.0335) \approx 1.034
+$$
+
+So, a **3.4% increase in odds per unit** increase in glucose level — which adds up quickly over a range of values.
+
+---
+
+### Summary:
+
+The most powerful predictors of diabetes in your model are:
+
+* **HbA1c level**
+* **Blood glucose level**
+* **Age**
+* **BMI**
+* Presence of **hypertension** or **heart disease**
+
+These results suggest that clinical measures (like HbA1c and glucose) along with age and comorbidities are strong indicators of diabetes risk. Smoking history shows mixed effects, with some groups (like "never smoked") showing reduced risk.
+
+
+## **Predictions**
+### **Prediction Probabilities**
+```{r}
+library(caret)
+probabilities <- predict(model, newdata = test, type = "response")
+```
+
+### **Convert the Probabilities to Factors 'Yes' and 'No'***
+```{r}
+predicted_class <- ifelse(probabilities > 0.5, "Yes", "No")
+predicted_factor <- factor(predicted_class, levels = levels(test$diabetes))
+```
+
+### **Confusion Matrix**
+```{r}
+lg_cM<-confusionMatrix(predicted_factor, reference = test$diabetes, positive = "Yes")
+lg_cM
+```
+
+### Four Fold Confusion Matrix Plot
+```{r}
+M<- lg_cM$byClass[c(1, 2, 5, 7, 11)]
+M
+```
+
+### plotting confusion matrix
+```{r}
+fourfoldplot(lg_cM$table, col=c(2,3), main="Confusion Matrix for Logistic Regression Model")
+```
+
+### **Receiver Operating Characteristic (ROC) Curve**
+```{r}
+library(pROC)
+roc_curve <- roc(test$diabetes, probabilities)
+plot(roc_curve, 
+     main = "ROC Curve", 
+     col = "blue", 
+     lwd = 2)
+grid()
+```
+
+### **Area Under the Curve (AUC)**
+```{r}
+auc(roc_curve)
+```
+
+## 1. One-Way ANOVA/ One Factor ANOVA/Completely Randomized Design (CRD)
+
+Used when comparing means of a continuous outcome variable across one categorical independent variable with more than two levels .
+
+
+### **Null and Alternative Hypotheses**
+- Null Hypothesis (H₀): All group means are equal
+- Alternative Hypothesis (H₁): At least one group mean is different
+
+### **Load the Gapminder Dataset**
+```{r}
+library(gapminder)
+data("gapminder")
+head(gapminder)
+```
+
+### **Perform one-way ANOVA**
+```{r}
+anova_result = aov(lifeExp ~ continent, data = gapminder)
+```
+
+### **Print summary of ANOVA**
+```{r}
+summary(anova_result)
+```
+
+## **Means Separation**
+## 2. Post-hoc Test (Tukey’s HSD): Identify which groups differ significantly after a significant ANOVA result.
+```{r}
+tukey_result <- TukeyHSD(anova_result)
+tukey_result
+```
+
+### **Plotting Tukey's HSD results**
+```{r}
+par(oma=c(0,5,0,0))
+plot(tukey_result, las=1, col = "blue")#, main = "Tukey's HSD")
+```
+
+### **Least Significant Difference**
+```{r}
+library(gapminder)
+library(agricolae)     # for LSD.test and duncan.test
+library(multcomp)      # for glht and multiple comparisons
+library(emmeans)       # for Bonferroni via emmeans
+```
+
+#### **LSD test using agricolae**
+```{r}
+lsd_result <- LSD.test(anova_result, "continent", p.adj = "none")  # no adjustment
+print(lsd_result)
+
+```
+
+### **Duncan Mutiple Range Tests using agricolae**
+```{r}
+duncan_result <- duncan.test(anova_result, "continent", group = TRUE)
+print(duncan_result)
+```
+
+### Bonferron Adjustment via Means
+Using emmeans for pairwise comparison with Bonferroni correction
+```{r}
+em <- emmeans(anova_result, ~ continent)
+bonferroni_result <- pairs(em, adjust = "bonferroni")
+print(bonferroni_result)
+
+```
+
+# 3. Two-Way ANOVA: Examine the effects of two factors and their interaction.
+```{r}
+data("PlantGrowth")
+head(PlantGrowth)
+```
+
+##E Examine the Levels of the Grouping Variable
+```{r}
+library(sjmisc)
+frq(PlantGrowth$group)
+```
+
+```{r}
+anova <- aov(weight ~ group, data = PlantGrowth)
+summary(anova)
+```
+
+## **Two-Way Analysis of Variance, Two Factors [RCBD]**
+```{r}
+data("ToothGrowth")
+head(ToothGrowth)
+```
+
+## **Examine the Levels of the Grouping Variable**
+```{r}
+frq(ToothGrowth$supp)
+frq(ToothGrowth$dose)
+```
+
+```{r}
+ToothGrowth$dose <- factor(ToothGrowth$dose, 
+                           levels = c(0.5, 1, 2),
+                           labels = c("0.5", "1", "2"))
+```
+
+```{r}
+anova2 <- aov(len ~ supp * dose, data = ToothGrowth)
+summary(anova2)
+```
+
+### **Means Separation**
+```{r}
+par(oma=c(0,5,0,0))
+tukey_supp <- TukeyHSD(anova2, "supp")
+plot(tukey_supp, las = 1, col= "blue")
+
+tukey_dose <- TukeyHSD(anova2, "dose")
+plot(tukey_dose, las =1, col= "blue")
+
+```
+
+### **Interaction Effect**
+```{r}
+ToothGrowth$group <- interaction(ToothGrowth$supp, ToothGrowth$dose)
+head(ToothGrowth)
+```
+
+### **Estimate the ANOVA Model with the Interaction of Dose and Supp**
+```{r}
+model2 <- aov(len ~ group, data = ToothGrowth)
+summary(model2)
+```
+
+### **Means Separation for the Interaction Effect**
+```{r}
+TukeyHSD(model2)
+```
+
+### **Plotting Tukey's HSD results for the interaction effect**
+```{r}
+par(oma=c(0,5,0,0))
+plot(TukeyHSD(model2), las=1, color ="blue")
+```
+
+## 4. Wilcoxon Rank-Sum Test (Mann-Whitney U Test): Compare medians of two independent samples.
+```{r}
+data <-gapminder%>%
+  dplyr::select(country, lifeExp, gdpPercap) %>%
+  filter(country =="Kenya"|
+           country == "Tanzania")
+head(data)
+```
+
+### Perform Wilcoxon rank-sum test
+```{r}
+wilcoxon_result <- wilcox.test(lifeExp~country, data = data)
+print(wilcoxon_result)
+```
+
+### **Mann-Whitney U Test**
+```{r}
+weight <- data.frame(
+  before = c(87, 88, 90, 92, 77, 65, 59, 79, 77, 65, 65, 88, 68, 78, 88, 90),
+  after = c(81, 83, 81, 87, 75, 60, 52, 77, 70, 55, 62, 76, 62, 73, 85, 88)
+)
+attach(weight)
+head(weight)
+```
+
+```{r}
+wilcoxon_result <- wilcox.test(before, after, data = weight, paired = TRUE)
+print(wilcoxon_result)
+```
+
+## **5. Kruskal-Wallis Test: Compare medians across more than two groups**
+```{r}
+data("gapminder")
+head(gapminder)
+```
+
+### **Perform Kruskal-Wallis test**
+```{r}
+kruskal_result <- kruskal.test(lifeExp ~ continent, data = gapminder)
+kruskal_result
+```
+
+### **Post-hoc Dunn's Test**
+```{r}
+options(scipen = 0)
+```
+
+```{r}
+library(FSA)
+dunn_result <- dunnTest(lifeExp ~ continent, data = gapminder, method = "bh")
+dunn_result
+```
+
+

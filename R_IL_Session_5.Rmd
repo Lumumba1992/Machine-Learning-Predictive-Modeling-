@@ -1,0 +1,1219 @@
+---
+title: "Session Five: Introduction to Machine Learning in R"
+author: "Lumumba Wandera Victor"
+output: 
+  html_notebook: 
+    highlight: espresso
+    theme: readable
+---
+
+## **INTERMEDIATE R FOR DATA SCIENCE**
+### **Session Five: Introduction to Machine Learning in R**
+
+### **Linear Regression Analysis**
+Linear regression is a statistical method used to model the relationship between a dependent variable and one or more independent variables. When there is a single independent variable, the method is referred to as simple linear regression. When there are multiple independent variables, it is called multiple linear regression. The goal of linear regression is to find the best-fitting straight line, known as the regression line, that explains the variation in the dependent variable based on the independent variables.
+
+The general form of a simple linear regression model is $Y = \beta_0 + \beta_1X + \epsilon$, where $Y$ is the dependent variable, $X$ is the independent variable, $\beta_0$ is the intercept, $\beta_1$ is the slope coefficient, and $\epsilon$ is the error term. In multiple linear regression, the equation extends to include additional predictors: $Y = \beta_0 + \beta_1X_1 + \beta_2X_2 + ... + \beta_nX_n + \epsilon$. The coefficients $\beta_1, \beta_2, ..., \beta_n$ represent the estimated change in the dependent variable for a one-unit change in the corresponding independent variable, holding other variables constant.
+
+Linear regression relies on several key assumptions: linearity, independence of errors, homoscedasticity (constant variance of the errors), and normality of error terms. Violating these assumptions may lead to biased or inefficient estimates. The method uses the least squares estimation technique to minimize the sum of the squared differences between the observed values and the values predicted by the linear model.
+
+Once the model is fitted, the results include estimates of the regression coefficients, their standard errors, t-values, and p-values to assess statistical significance. Model performance is commonly evaluated using metrics such as R-squared, which indicates the proportion of variance in the dependent variable explained by the model. In practice, linear regression is widely used in many fields, including economics, biology, engineering, and social sciences, for tasks such as prediction, forecasting, and understanding relationships between variables.
+
+### **Learning Objectives**
+- Understand the concept of regression analysis and its applications in data science.
+- Learn how to perform linear regression analysis in R.
+- Understand the concept of correlation and how to calculate correlation coefficients in R.
+- Learn how to visualize regression and correlation results using R.
+- Understand the assumptions of linear regression and how to check them.
+- Learn how to interpret regression and correlation results in R.
+- Understand the limitations of regression and correlation analysis.
+- Learn how to use regression and correlation analysis in real-world data science projects.
+
+### **Introduction**
+- Regression analysis is a statistical method used to model the relationship between a dependent variable and one or more independent variables.
+- It is widely used in data science for predictive modeling, hypothesis testing, and understanding relationships between variables.
+- Correlation analysis is a statistical method used to measure the strength and direction of the relationship between two variables. It is often used in conjunction with regression analysis to assess the strength of the relationship between the dependent and independent variables.
+
+### **Key Concepts**
+- **Regression Analysis**: A statistical method used to model the relationship between a dependent variable and one or more independent variables.
+- **Correlation Analysis**: A statistical method used to measure the strength and direction of the relationship between two variables.
+
+•	Linear regression (lm(), glm())
+- Simple linear regression using Economics data
+
+### Set Working Directory
+```{r}
+setwd("D:/New Program/Training Outline/INTERMEDIATE R TRAINING")
+```
+
+```{r}
+library(ggplot2)
+data("economics")
+head(economics)
+```
+
+### Investigate the Effect of Personal Consumption Expenditure on Personal Saving Rate
+Null Hypothesis (H₀): There is no statistically significant effect of personal consumption expenditure on the personal saving rate at 5% level of significance.
+Alternative Hypothesis (H₁): There is a statistically significant effect of personal consumption expenditure on the personal saving rate at 5% level of significance.
+
+### Fit a Linear Regression Model
+```{r}
+options(scipen =999)   ### to set the number of digits to display
+```
+
+```{r}
+model <- lm(psavert ~ pce, data = economics)
+summary(model)
+```
+
+### Interpretation of the Model Output
+- **Coefficients**: The coefficients represent the estimated change in the dependent variable (personal saving rate) for a one-unit increase in the independent variable (personal consumption expenditure).
+- **Intercept**: The intercept represents the estimated personal saving rate when personal consumption expenditure is zero.
+- **R-squared**: The R-squared value represents the proportion of variance in the dependent variable that can be explained by the independent variable.
+- **p-value**: The p-value represents the probability of observing the data given that the null hypothesis is true. A p-value less than 0.05 indicates that we can reject the null hypothesis and conclude that there is a statistically significant effect of personal consumption expenditure on the personal saving rate.
+- **Residuals**: The residuals represent the difference between the observed and predicted values of the dependent variable. They should be normally distributed and have constant variance.
+
+```{r}
+library(report)
+report(model)
+```
+
+### Visualize the Linear Regression Model
+```{r, fig.height=8, fig.width=10}
+par(mfrow = c(2,2))
+plot(model)
+```
+
+### Check for Normality of Residuals
+```{r}
+library(forecast)
+checkresiduals(model)
+```
+
+```{r}
+economics$Residuals <- model$residuals
+head(economics)
+```
+
+### **Inferential Test for Normality of Residuals**
+Null Hypothesis (H₀): The residuals are normally distributed.
+Alternative Hypothesis (H₁): The residuals are not normally distributed.
+
+### **Shapiro-Wilk Test for Normality**
+```{r}
+shapiro.test(model$residuals)
+```
+
+### **Test the Multicollinearity Assumption**
+```{r}
+library(car)
+#vif(model)
+```
+
+
+### **Test the Homoscedasticity Assumption**
+Null Hypothesis (H₀): The variance of the residuals is constant.
+Alternative Hypothesis (H₁): The variance of the residuals is not constant.
+
+### **Breusch-Pagan Test for Homoscedasticity**
+```{r}
+library(lmtest)
+bptest(model)
+```
+
+### Test the Independence of Errors Assumption
+Null Hypothesis (H₀): The residuals are independent.
+Alternative Hypothesis (H₁): The residuals are not independent.
+
+### **Durbin-Watson Test for Independence of Errors**
+```{r}
+library(lmtest)
+dwtest(model)
+```
+
+### **Multiple Linear Regression**
+```{r}
+model2 <- lm(psavert ~ pce + unemploy + pop + uempmed, data = economics)
+summary(model2)
+```
+
+### **Report the model**
+```{r}
+report(model2)
+```
+
+### **Testing the Assumptions of Multiple Linear Regression**
+
+i. **Normality of Residuals**
+```{r}
+shapiro.test(model2$residuals)
+```
+
+ii. **Multicollinearity**
+```{r}
+vif(model2)
+```
+
+iii. **Homoscedasticity**
+```{r}
+bptest(model2)
+```
+
+iv. **Independence of Errors**
+```{r}
+dwtest(model2)
+```
+
+v. **endogeneity of errors**
+```{r}
+economics$Residuals <- model2$residuals
+head(economics)
+```
+
+### **Correlation Analysis of Predictor and Residuals**
+
+### Correlations Plot using corrplot() Function
+```{r, fig.height=8, fig.width=10}
+library(corrplot)
+correlation_matrix <- cor(economics[, c("pce", "unemploy", "pop", "uempmed", "Residuals")])
+corrplot(correlation_matrix, 
+         method = "color", 
+         type = "upper", 
+         tl.col = "black", 
+         tl.srt = 45,
+         diag = TRUE,
+         addCoef.col = "black")
+```
+
+### Generalized Linear Models (GLM)
+### **Logistic Regression**
+
+**What is Logistic Regression?**
+- Logistic regression is a type of regression analysis used for prediction of outcome of a categorical dependent variable based on one or more predictor variables.
+- It is used when the dependent variable is binary (0/1, Yes/No, True/False).
+- It estimates the probability of the dependent variable being 1 (or Yes) given the values of the independent variables.
+- The logistic function is used to model the relationship between the dependent and independent variables.
+- The logistic function is defined as:-
+
+$$
+p = \left[ \frac{e^{-(\beta_1X_1 + \beta_2X_2 + ... + \beta_nX_n)}}{1 + e^{-(\beta_0 + \beta_1X_1 + \beta_2X_2 + ... + \beta_nX_n)}}\right]
+$$
+  
+where $p$ is the probability of the dependent variable being 1, $e$ is the base of the natural logarithm, and $\beta_0$, $\beta_1$, ..., $\beta_n$ are the coefficients of the independent variables $X_1$, $X_2$, ..., $X_n$
+
+### Load the Data
+```{r}
+data <- read.csv("diabetes.csv")
+head(data)
+```
+
+## **Column Names**
+```{r}
+names(data)
+```
+
+### **Convert Variables from Integer to Factor and From Character to Factor**
+```{r}
+data$diabetes <- factor(data$diabetes, 
+                        levels = c(0, 1), 
+                        labels = c("No", "Yes"))
+
+data$hypertension <- factor(data$hypertension, 
+                        levels = c(0, 1), 
+                        labels = c("No", "Yes"))
+
+data$heart_disease <- factor(data$heart_disease, 
+                        levels = c(0, 1), 
+                        labels = c("No", "Yes"))
+
+data$smoking_history <- as.factor(data$smoking_history)
+```
+
+### **Check the Frequency of Diabetes Case**
+```{r}
+library(sjmisc)
+frq(data, diabetes)
+```
+
+#### **Visualize the Frequency of Diabetes Case**
+```{r}
+library(ggplot2)
+ggplot(data, aes(x = diabetes, fill = diabetes)) +
+  geom_bar() +
+  labs(title = "Bar Plot of Diabetes Outcome Variable", x = "Diabetes", y = "Count") +
+  theme_bw()
+```
+
+### Partition the Data into Training and Testing Sets
+```{r}
+set.seed(123) 
+library(caret)
+trainIndex <- createDataPartition(data$diabetes, p = .8, 
+                                  list = FALSE, 
+                                  times = 1)
+train <- data[trainIndex, ]
+test <- data[-trainIndex, ]
+```
+
+### Check the Dimensions of the Training and Testing Sets
+```{r}
+dim(train)
+dim(test)
+```
+
+### **Set the Reference Categories**
+```{r}
+data$smoking_history <- relevel(data$smoking_history, ref = "current")
+data$hypertension <- relevel(data$hypertension, ref = "No")
+data$heart_disease <- relevel(data$heart_disease, ref = "No")
+```
+
+### **Fit a Logistic Regression Model**
+```{r}
+model <- glm(diabetes ~ ., data = train, family = binomial)
+summary(model)
+```
+
+### **Re-estimate the gplm Model by specifying the Reference Category for Categorical Variables
+```{r}
+model <- glm(diabetes ~ age + hypertension + heart_disease + 
+                smoking_history + BMI + HbA1c_level + blood_glucose_level, 
+              data = train, family = binomial)
+
+```
+
+### **Create a summary table with exponentiated coefficients**
+```{r}
+library(broom)
+library(dplyr)
+tidy_results <-tidy(model) %>%
+  mutate(
+    OR = exp(estimate),         # Odds Ratio
+    conf.low = exp(estimate - 1.96 * std.error),  # 95% CI lower
+    conf.high = exp(estimate + 1.96 * std.error)  # 95% CI upper
+  )
+tidy_results
+```
+
+```{r}
+frq(data$smoking_history)
+```
+
+### **View the Results in a Data Frame**
+```{r}
+View(tidy_results)
+```
+
+The logistic regression model was fitted to predict the likelihood of having diabetes based on several explanatory variables using the training dataset. The results show that the model is statistically significant overall, with a substantial reduction in deviance from the null deviance (46530) to the residual deviance (18143), indicating a good model fit. The Akaike Information Criterion (AIC) value is 18167, which provides a basis for model comparison if alternative models are considered.
+
+From the estimated coefficients, several predictors were found to have statistically significant associations with the presence of diabetes. Notably, HbA1c level (Estimate = 2.32, p < 2e-16) and blood glucose level (Estimate = 0.034, p < 2e-16) exhibited the strongest positive effects, suggesting that higher values in these variables substantially increase the odds of diabetes. Similarly, age (Estimate = 0.046, p < 2e-16), hypertension (Estimate = 0.725, p < 2e-16), and heart disease (Estimate = 0.778, p < 2e-16) were all positively associated with diabetes, reinforcing known clinical risk factors. Body Mass Index (BMI) also showed a positive and significant relationship (Estimate = 0.088, p < 2e-16), implying that higher BMI values are linked with increased diabetes risk.
+
+The smoking history categories show varied effects, with "never smoked" (Estimate = -0.185, p = 0.0066) and "No Info" (Estimate = -0.739, p < 2e-16) being statistically significant and associated with reduced odds of diabetes compared to the reference group (likely "current smoker"). Other categories like "former smoker" and "not current smoker" were not statistically significant at the 5% level. These results suggest that smoking history may play a nuanced role in diabetes risk and should be interpreted with caution. Overall, the model provides valuable insights into the key demographic and clinical predictors of diabetes.
+
+Certainly! Here's a detailed **interpretation of the key coefficients** from your logistic regression model, specifically in the context of **predicting diabetes**. Since this is a logistic regression (`family = binomial`), the coefficients represent the **log-odds** of the outcome (having diabetes). Positive coefficients indicate increased odds of diabetes, while negative coefficients indicate decreased odds.
+
+### 🔍 **Interpretation of Key Coefficients**
+
+1. **(Intercept = -26.86)**
+   The intercept represents the log-odds of having diabetes when all predictors are zero. While it is not typically interpretable in isolation (as "zero" values for variables like age or BMI may not make practical sense), it provides a baseline for the model.
+
+2. **Age (Estimate = 0.046)**
+   For each additional year in age, the **log-odds** of having diabetes increase by **0.046**, holding all other variables constant.
+   In terms of **odds ratio (OR)**:
+
+$$
+\exp(0.046) \approx 1.05
+$$
+
+This means **each 1-year increase in age increases the odds of having diabetes by approximately 5%**.
+
+3. **Hypertension (Estimate = 0.725)**
+Individuals with hypertension have **0.725 higher log-odds** of having diabetes compared to those without hypertension.
+
+$$
+\exp(0.725) \approx 2.07
+$$
+
+Thus, **people with hypertension are about twice as likely to have diabetes** compared to those without.
+
+4. **Heart Disease (Estimate = 0.778)**
+   Those with heart disease have higher log-odds of having diabetes.
+
+$$
+\exp(0.778) \approx 2.18
+$$
+
+So, **individuals with heart disease are about 2.2 times more likely to have diabetes**.
+
+5. **Smoking History**
+
+* **Never Smoked (Estimate = -0.185)**
+Compared to the reference category (likely "current smoker"), never smokers have **lower odds** of diabetes:
+
+$$
+\exp(-0.185) \approx 0.83
+$$
+
+So, they have **17% lower odds** of diabetes.
+
+* **No Info (Estimate = -0.739)**
+     People with no smoking history information have much lower odds:
+
+$$
+\exp(-0.739) \approx 0.48
+$$
+
+**About 52% lower odds** of diabetes compared to the reference group.
+
+* Other categories like "former" and "not current" smokers are **not statistically significant**, indicating no strong evidence of difference from the reference group.
+
+6. **BMI (Estimate = 0.088)**
+   Each unit increase in BMI increases the log-odds of diabetes by 0.088.
+
+$$
+\exp(0.088) \approx 1.09
+$$
+
+So, **a 1-unit increase in BMI increases the odds of diabetes by 9%**, highlighting obesity as a strong predictor.
+
+7. **HbA1c Level (Estimate = 2.32)**
+   This is one of the most impactful predictors.
+
+$$
+\exp(2.32) \approx 10.18
+$$
+
+Meaning **each 1-unit increase in HbA1c level increases the odds of diabetes by more than 10 times**.
+
+8. **Blood Glucose Level (Estimate = 0.0335)**
+Each unit increase in blood glucose level raises the odds of diabetes by:
+
+$$
+\exp(0.0335) \approx 1.034
+$$
+
+So, a **3.4% increase in odds per unit** increase in glucose level — which adds up quickly over a range of values.
+
+---
+
+### Summary:
+
+The most powerful predictors of diabetes in your model are:
+
+* **HbA1c level**
+* **Blood glucose level**
+* **Age**
+* **BMI**
+* Presence of **hypertension** or **heart disease**
+
+These results suggest that clinical measures (like HbA1c and glucose) along with age and comorbidities are strong indicators of diabetes risk. Smoking history shows mixed effects, with some groups (like "never smoked") showing reduced risk.
+
+
+## **Predictions**
+### **Prediction Probabilities**
+```{r}
+library(caret)
+probabilities <- predict(model, newdata = test, type = "response")
+```
+
+### **Convert the Probabilities to Factors 'Yes' and 'No'***
+```{r}
+predicted_class <- ifelse(probabilities > 0.5, "Yes", "No")
+predicted_factor <- factor(predicted_class, levels = levels(test$diabetes))
+```
+
+### **Confusion Matrix**
+```{r}
+lg_cM<-confusionMatrix(predicted_factor, reference = test$diabetes, positive = "Yes")
+lg_cM
+```
+
+### Four Fold Confusion Matrix Plot
+```{r}
+M<- lg_cM$byClass[c(1, 2, 5, 7, 11)]
+M
+```
+
+### plotting confusion matrix
+```{r}
+fourfoldplot(lg_cM$table, col=c(2,3), main="Confusion Matrix for Logistic Regression Model")
+```
+
+### **Receiver Operating Characteristic (ROC) Curve**
+```{r}
+library(pROC)
+roc_curve <- roc(test$diabetes, probabilities)
+plot(roc_curve, 
+     main = "ROC Curve", 
+     col = "blue", 
+     lwd = 2)
+grid()
+```
+
+### **Area Under the Curve (AUC)**
+```{r}
+auc(roc_curve)
+```
+
+### Ridge Regression Analysis
+Ridge regression is a type of linear regression that includes a regularization term to prevent overfitting and improve model performance, especially when dealing with multicollinearity among predictors. The regularization term is the L2 penalty, which adds the square of the coefficients multiplied by a tuning parameter (lambda) to the loss function. This encourages smaller coefficient values, effectively shrinking them towards zero.
+Ridge regression is particularly useful when the number of predictors is large or when predictors are highly correlated. It helps to stabilize the estimates and improve prediction accuracy by reducing variance without significantly increasing bias. The choice of the tuning parameter (lambda) is crucial, as it controls the strength of the penalty. Cross-validation is often used to select the optimal lambda value that minimizes prediction error on unseen data.
+
+Ridge regression is a type of linear regression that includes a regularization term to prevent overfitting and improve the model's generalization, especially when the predictors are highly correlated or when there are more predictors than observations. It modifies the standard linear regression by adding a penalty equal to the square of the magnitude of the coefficients to the loss function. This helps to shrink the coefficients towards zero, thereby reducing model complexity and multicollinearity.
+
+The objective function for ridge regression is to minimize the sum of squared residuals plus a penalty term, expressed as $\sum (y_i - \hat{y}_i)^2 + \lambda \sum \beta_j^2$, where $\lambda$ is the tuning parameter that controls the strength of the penalty, and $\beta_j$ represents the model coefficients. As $\lambda$ increases, the impact of the penalty grows, leading to smaller coefficients. If $\lambda = 0$, ridge regression becomes equivalent to ordinary least squares regression.
+
+Ridge regression does not set coefficients exactly to zero, which means it does not perform variable selection. However, it is very effective when all predictors are believed to have some effect on the outcome and when multicollinearity is present. Standardizing the predictors before fitting the model is a necessary step because ridge regression is sensitive to the scale of the variables.
+
+The choice of the tuning parameter $\lambda$ is typically made using cross-validation. A good value of $\lambda$ balances bias and variance to improve prediction accuracy. Ridge regression is particularly useful in high-dimensional settings, such as in genomics, finance, and machine learning, where the number of predictors can be very large compared to the number of observations.
+
+### Load the Required Libraries
+```{r}
+library(glmnet)
+```
+
+### Read the Data into R
+```{r}
+data <- read.csv("regression.csv")
+data$Name <- NULL
+head(data)
+```
+
+# Define predictors and response
+```{r}
+x <- as.matrix(data[, -1])  # All variables except 'mpg'
+y <- data$MPG              # Response variable
+```
+
+#### **Standardize the predictors (optional if standardize = TRUE in glmnet)**
+```{r}
+x <- scale(x)
+```
+
+### **3. Fit the Ridge Regression Model**
+Ridge regression uses alpha = 0 in glmnet.
+```{r}
+library(glmnet)
+ridge_model <- glmnet(x, y, alpha = 0)
+summary(ridge_model)
+```
+
+### **Plot the Coefficients and the Lambda**
+```{r}
+plot(ridge_model, 
+     xvar = "lambda", 
+     label = TRUE, 
+     main = "Ridge Coefficient Paths")
+```
+
+#### **5. Cross-Validation to Find Optimal Lambda**
+```{r}
+set.seed(123)                                    # For reproducibility
+cv_ridge <- cv.glmnet(x, y, alpha = 0)
+plot(cv_ridge)                                   # Plot cross-validation results
+best_lambda <- cv_ridge$lambda.min               # Optimal lambda
+best_lambda
+grid()
+```
+
+### **6. Coefficients at Optimal Lambda**
+```{r}
+coef(cv_ridge, s = best_lambda)
+```
+
+### **7. Predictions on Test Data**
+```{r}
+predictions <- predict(cv_ridge, s = best_lambda, newx = x)
+head(predictions)
+```
+
+### **8. Model Evaluation**
+```{r}
+library(Metrics)
+rmse_value <- rmse(y, predictions)
+rmse_value
+```
+
+### **9. Visualize the Predictions**
+```{r}
+
+```
+
+### **Comparative Analysis of Ordinary Least Squares and Machine Learning Approaches**
+### Load the data
+```{r}
+library(stargazer)
+library(ggplot2)
+library(tidyverse)
+library(sjPlot)
+library(corrplot)
+data <- read.csv("regression.csv")
+data$Name <- NULL
+head(data,5)
+```
+
+### Check the structure of the data
+```{r}
+str(data)
+```
+
+### I. The fitted linear model and an interpretation of the model equation using 80% observation for training and 20% for testing.
+
+In this paper, MPG (miles per gallon) is going to be our dependent variable. MPG represents the fuel efficiency of the vehicles, which is a common dependent variable in automotive analysis. It's typically used to measure how efficiently a vehicle uses fuel to travel a certain distance. In this dataset, other variables like GallonsPer100Miles or Seconds0to60 can be considered independent variables that affect MPG.
+
+### Partition the Data into Training and Testing Sets
+```{r}
+library(caret)
+set.seed(123)
+ind <- createDataPartition(data$MPG, p = .8, 
+                            list = FALSE, 
+                            times = 1)
+train_data <- data[ind, ]
+test_data <- data[-ind, ]
+```
+
+### View the Results using Stargazer and tab_model() Function
+```{r}
+model <- lm(MPG~., data = train_data)
+stargazer(model, type = "text")
+```
+
+### View the Model using tab_model() Option
+```{r}
+library(sjPlot)
+tab_model(model,
+          show.se = TRUE,
+          show.stat = TRUE)
+```
+
+### Obtain the Performance Metrics
+```{r}
+summary(model)$r.squared %>% 
+  c(paste("Root Mean Squared Error (RMSE):", sqrt(mean(model$residuals^2))), 
+    paste("R-squared:", .), 
+    paste("Adjusted R-squared:", summary(model)$adj.r2), 
+    paste("AIC:", AIC(model)), 
+    paste("BIC:", BIC(model))) %>% 
+  cat(paste0("* ", .), sep = "\n")
+
+```
+
+### View the Model's Performance Metrics
+```{r}
+library(broom)
+glance(model)
+```
+
+### Report the Results using Report Function
+```{r}
+library(report)
+report_table(model)
+```
+
+### II. The significance of the explanatory variables.
+The regression analysis reveals that the dependent variable, MPG (miles per gallon), is significantly influenced by several independent variables. GallonsPer100Miles has a strong negative relationship with MPG (coef. = -3.336, p < 0.001), indicating that as gallons per 100 miles increase, MPG decreases. Similarly, Horsepower100 has a positive relationship (coef. = 3.115, p < 0.001), suggesting that higher horsepower is associated with lower MPG.
+
+Other variables such as Weight1000lb also negatively impact MPG (coef. = -1.650, p < 0.001), implying that heavier vehicles tend to have lower fuel efficiency. However, Cylinders, Displacement100ci, and Seconds0to60 show no statistically significant relationship with MPG. The overall model is highly significant (F Statistic = 450.982, p < 0.001) and explains approximately 90.2% of the variance in MPG. Therefore, these variables collectively provide a good understanding of the factors affecting fuel efficiency in vehicles.
+
+### III. The contribution of the explanatory variables toward the variations in the dependent variable.
+In the model above, 90% of the variation in MPG is explained by all the predictors in the model, as indicated by an adjusted R-square of 0.900. The following is the individual cotribution of each predictor to the predicted variable.
+```{r}
+library(relaimpo)
+rel_imp <- calc.relimp(model, type = "lmg")
+rel_imp
+```
+
+The relative importance metrics indicate how much each predictor contributes to the variance explained by the model.
+
+* GallonsPer100Miles has the highest importance with an LMG (Lindeman, Merenda, Gold) value of 0.291 (29.1%), suggesting it contributes the most to explaining the variance in MPG.
+
+* Weight1000lb follows with a relative importance of 0.173 (17.3%), indicating its significant contribution to explaining MPG variance.
+
+* Displacement100ci also plays a considerable role with a relative importance of 0.143 (14.3%).
+
+* Horsepower100 and Cylinders have similar importance values of around 0.129 (12.9%), indicating their moderate contributions.
+
+* Seconds0to60 has the lowest relative importance at 0.037 (3.7%), suggesting it has the least impact on explaining MPG variance.
+
+* Even though Cyliners had no significant effect on the PMG, the variable explains 0.1297 (12.97%) of the variation in MPG.
+
+The average coefficients for different model sizes show the estimated impact of each variable on MPG at various stages of model complexity, with coefficients becoming less extreme as more variables are added to the model. These results can be visualized as shown below.
+
+```{r, fig.height=5}
+library(ggplot2)
+df <- data.frame(variable = names(rel_imp$lmg), importance = rel_imp$lmg) # Convert rel_imp$lmg to a data frame
+df <- df[order(df$importance, decreasing = TRUE), ]    # Arrange the data frame in descending order of relative importance
+
+
+ggplot(df, aes(x = reorder(variable, -importance), y = importance)) +
+  geom_bar(stat = "identity", fill = "skyblue") +
+  geom_text(aes(label = paste0(round(importance * 100, 3), "%")), vjust = -0.5, size = 3) +  # Format labels as percentages
+  labs(x = "Independent variables", y = "Relative Importance", 
+       title = "A Bar plot of Relative Importance") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))   # Create the bar plot using ggplot2
+```
+
+### IV. Determine the overall significance of the fitted model.
+The overall significance of the model is determined by looking at the F-value and its associated p-value. From the results above, the F-value of F Statistic 450.982*** (df = 6; 293), which is statistically significant indicates that the model is overall significant and can be used for prediction. 
+
+### V. Conduct model diagnostics on the fitted model to see if the model is appropriate for predicting future occurrence of heart disease.
+
+#### I. Normality of the residuals
+
+Among the model diagnostics include the normality of the regression residuals, homoscedastic variance of the error term and the correlation of the predictors. Consider the following plot of the regression residuals. 
+
+```{r}
+library(forecast)
+checkresiduals(model)
+```
+
+The histogram of the distribution of the residuals shows a fairly normally distributed residuals with some aspects of positively skewed however, with no much concern. Further we can test normality using Q-Q plot together with histogram as shown below, showing normally distributed residuals
+
+### Plot the Residuals and the Fitted Values
+```{r}
+ggplot(model, aes(.fitted, .resid)) +
+  geom_point() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(title = "Residuals vs Fitted",
+       x = "Fitted values",
+       y = "Residuals")
+```
+
+### Plot the Model
+```{r}
+plot(model)
+```
+
+
+```{r}
+library(car)
+par(mfrow = c(1, 2))
+# Q-Q plot
+qqPlot(model$residuals, main = "Q-Q Plot of the regression residuals")
+# Histogram
+hist(model$residuals, col = "lightblue",breaks = 20, main = "Histogram of Residuals")
+```
+
+The shows a fairly normal distribution of the regression residuals with minor aspects of positively skewed distribution, which in this case is not of serious concern. Consider the following inferential results to check the normality of the residuals
+
+```{r}
+# Shapiro-Wilk Test (for formality)
+shapiro.test(model$residuals)  # Check p-value for normality
+```
+
+The results above with the accompanied p-value shows the regression residuals do not follow a normal distribution. As said earlier, the regression residuals appears to have a positively skewed distribution, however, this is not of great concern. 
+
+#### II. Homoscedasticity
+The assumption requires that variance of the regression residuals should constant over time. Otherwise if violated, our model will suffer from heteroscedastic problem. Consider the results below.
+```{r}
+library(car)
+library(tseries)
+library(lmtest)
+```
+
+## Heteroscedasticity 
+### Breusch-Pagan test
+```{r}
+bptest(model)
+```
+
+Since the p-value is less than the conventional significance level of 0.05, we to reject the null hypothesis of constant variance. This means that there is enough evidence to conclude that the variance of the residuals is not constant across the range of the predictor variable(s). In other words, our model is suffering from non-constant variance of the error term. Over time, the variance of the regression residuals is not constant.
+
+#### III. Multicollinearity
+```{r}
+vif(model)
+```
+
+The VIF of 1 indicates no correlation, no multicollinearity. The VIF between 1 and 5 indicates a moderate correlation, some multicollinearity but may not be a major concern. The VIF greater than 5 indicates a high correlation, significant multicollinearity which can cause issues with your model. Based on the output above, our model is suffering from multicollinearity and therefore good for prediction. Some variables are likely correlated. Let's look at the correlation plot below.
+
+```{r fig.height=5, fig.width=7}
+# Select numeric columns from Wine_data (assuming these are the columns you want to analyze)
+numeric_data <- train_data[, sapply(train_data, is.numeric)]
+
+# Calculate correlation matrix
+correlation_matrix <- cor(numeric_data)
+# Create a correlation heatmap using corrplot
+corrplot(correlation_matrix,
+         method = "color",            # Display correlations using color
+         type = "upper",              # Show upper triangle of the correlation matrix
+         tl.col = "black",            # Color of text labels
+         tl.srt = 45,                 # Rotate text labels by 45 degrees
+         diag = FALSE,                # Exclude diagonal elements
+         addCoef.col = "black",       # Color of correlation coefficients
+         col = colorRampPalette(c("blue", "white", "red"))(100),  # Custom color palette
+         main = "Correlation Heatmap", # Main title
+         pch = 16,                    # Use solid circles for data points
+         cex.lab = 0.5,               # Adjust label size
+         cex.main = 0.5 ,              # Adjust main title size
+         cex.axis = 0.5 ,              # Adjust axis label size
+         number.cex = 0.5)             # Adjust number size in the color legend
+```
+
+Some variables above are highly correlated. For instance, Displace and weight are highly correlated. Cylinder and Displacement are also highly correlated as shown in the graph which a correlation coefficient of 0.95. These are possible reasons for our model to suffer from multicollinearity. 
+#### IV. AIC and BIC
+```{r}
+library(report)
+report_table(model)
+```
+
+
+### VI. Use the model trained with the 80% observations above to get the predicted values for 20% observations.
+
+### Prediction and a Plot of the Predicted and Actual MPG (Testing Data)
+```{r}
+pred_reg <- predict(model, newdata = test_data)      # Predict values on the test set
+
+test_data$pred_reg <- pred_reg                      # Add predictions as a new column to the test set
+head(test_data,10) 
+```
+
+### Plot
+```{r}
+library(ggplot2)
+library(ggthemes)
+# Combine data into a data frame
+data1 <- data.frame(Actual_MPG = test_data$MPG, Predicted_MPG = test_data$pred_reg)
+
+# Create line plot
+ggplot(data1, aes(x = 1:nrow(data1))) +
+  geom_line(aes(y = Actual_MPG, color = "Actual MPG")) +
+  geom_line(aes(y = Predicted_MPG, color = "Predicted MPG")) +
+  scale_color_manual(name = "Variable", values = c("Actual MPG" = "blue", "Predicted MPG" = "red")) +
+  labs(x = "Time Axis", y = "MPG", title = "Actual vs Predicted MPG") +
+  theme_economist()
+```
+
+From the plot above, the model don't seem to work well since the predicted MPG is lying slightly far below the actual MPG, and this is a serious concern. It mean that our model is not correctly capturing the variation in MPG as explained by the predictors in the model. 
+
+### VII. Using an appropriate tool/method determine whether there is a significant difference between the observed and the corresponding predicted values of the occurrence of heart disease found in (vi) and draw your conclusion.
+
+```{r}
+plot(data1$Actual_MPG, data1$Predicted_MPG, ylab = "MPG", xlab = "Predicted MPG", main ="Scatter plot of Observed and Predicted MPG")
+abline(lm(data1$Actual_MPG ~ data1$Predicted_MPG), col = "red")
+
+```
+
+### T_test to determine if there exist a significane difference between the observed and predicted heart disease
+```{r}
+library(report)
+head(data1,5)
+T_Test <- t.test(data1$Actual_MPG, data1$Predicted_MPG, var.equal = TRUE, data = data1)  # Assuming equal variances
+T_Test
+```
+
+The results above indicates that there is a significant difference between the the observed MPG and the predicted MPG since the p-value if greater than less than 0.05. This means that our model is not doing well in terms of prediction. 
+
+
+### VIII. Would you want to revise your answer to (v) given your results in (vi) and (vii).
+Based on the results in (VI) and (VII) I would like not revise my answer for (V) since the estimated model is not appropriate for prediction. 
+
+### Plot the Model
+```{r, fig.height=8, fig.width=10}
+library(performance)
+check_model(model)
+```
+
+### Check the Statistical Inference for the Assumptions above
+```{r}
+performance::check_normality(model)
+performance::check_heteroscedasticity(model)
+performance::check_outliers(model)
+performance::check_collinearity(model)
+```
+
+## Use Effect Library
+```{r}
+library(effects)
+
+All_Effects <-as.data.frame(allEffects(model))
+All_Effects
+```
+
+### Plot all the Effect
+```{r, fig.height=8, fig.width=9}
+plot(allEffects(model))
+```
+
+```{r,fig.height=8, fig.width=9}
+plot(allEffects(model), grid=TRUE)
+```
+
+### View the Plot for One Model
+```{r}
+plot(predictorEffect("GallonsPer100Miles", model), grid=TRUE)
+```
+
+### Plot the Regression Coefficients
+```{r}
+plot_model(model,
+           show.intercept = TRUE,
+           show.values = TRUE,
+           show.p = TRUE,
+           show.data = TRUE)+
+  ggtitle("MPG Estimate and P-values")+
+  labs(y = "MPG Estimates",x = "Predictors")
+```
+
+### Plot the Predictions
+```{r}
+plot_model(model,
+           type = "pred")
+```
+
+### Estimate and View the two Models
+```{r}
+model2 <- lm(MPG~GallonsPer100Miles + Displacement100ci + Horsepower100 + Weight1000lb + Seconds0to60, 
+             data = train_data)
+```
+
+### View the Two Models (model and model2) all at once
+```{r}
+tab_model(model,model2,
+          show.stat = TRUE,
+          show.se = TRUE)
+```
+
+
+### Plot two Model
+```{r, fig.height=4, fig.width=7}
+plot_models(model, model2, 
+            show.values = TRUE)+
+  ggtitle("Regression Estimate Plot of two Models")
+```
+
+### Split the Plot
+```{r, fig.width=8}
+plot_models(model, model2, 
+            show.values = TRUE, grid=TRUE)+
+  ggtitle("Regression Estimate Plot of two Models")
+```
+
+### Plot R-square for the Two Models
+```{r}
+r_squared_model1 <- summary(model)$r.squared
+r_squared_model2 <- summary(model2)$r.squared
+
+r_squared_model1
+r_squared_model2
+```
+
+# Combine R-squared values into a vector
+```{r}
+
+r_squared_values <- c(r_squared_model1, r_squared_model2)
+model_labels <- c("Model 1", "Model 2")                                             # Label for models
+
+barplot(r_squared_values, names.arg = model_labels, col = "steelblue",              # Create a simple bar plot
+        main = "R-squared Comparison", ylab = "R-squared", ylim = c(0, 1))
+
+```
+
+### Plot with ggplot2
+```{r}
+library(ggplot2)
+
+# Create a data frame for plotting
+r_squared_df <- data.frame(
+  Model = c("Model 1", "Model 2"),
+  R_Squared = c(r_squared_model1, r_squared_model2)
+)
+
+# Plot the R-squared values and add labels
+ggplot(r_squared_df, aes(x = Model, y = R_Squared, fill = Model)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = round(R_Squared, 7)), vjust = -0.5, size = 3) +  # Add rounded R-squared labels
+  ylim(0, 1) +  # Set y-axis limits between 0 and 1
+  labs(title = "R-squared Comparison Between Models", y = "R-squared") 
+```
+
+### Residuals Plot for the Two Models
+```{r, fig.width=10}
+plot_residuals(model)
+```
+
+```{r, fig.width=10}
+plot_residuals(model2)
+```
+
+## **MACHINE LEARNING**
+### **Load the Following Libraries**
+
+## KNN Model
+```{r}
+library(caret)
+set.seed(123)
+trControl <- trainControl(method = 'repeatedcv',
+                          number = 10,
+                          repeats = 3)
+attach(data)
+```
+
+```{r}
+set.seed(123)
+FIT <- train(MPG~.,data = train_data,
+             tuneGrid = expand.grid(k=1:70),
+             method = 'knn',
+             trControl = trControl,
+             preProc = c('center', 'scale'))
+```
+
+
+### Model Performance
+```{r}
+FIT
+```
+
+### Check the model type
+```{r}
+FIT$results
+```
+
+#### Obtain the coefficient names
+```{r}
+FIT$coefnames
+```
+
+
+The results above shows that we have run K-Nearest Neighbors with 2 samples and 6 predictors. We used cross validation where ten folds were used and repeated three times. This means that the data is divided into ten folds and only nine folds are used in model estimation and one fold is used for model assessment and validation. From the model RMSE was used to select the optimal model using the smallest value. The final value used for the model was k = 2.
+
+### Plot the model
+```{r}
+plot(FIT)
+plot(FIT, xlab = "Nearest Neighbors", main = "APlot of Root Mean Square Error (RMSE) for the K-Nearest Neighbors")
+```
+
+The graph above shows that lowest value of RMASE is found when we have k as 2. After that point, the value of RMASE starts to increase steadily. 
+
+### Variable Importance
+```{r}
+varImp(FIT)
+```
+
+### Plot variable importance
+```{r}
+plot(varImp(FIT), xlab = "Percentage Importance", 
+     ylab ="Variables", main = "Variable Importance for the KNN Model")
+```
+
+
+The output above variables importance in our model from the most important one to the least. The variable "chas" has significant importance in our knn model. In other words, "chas" is the least important variable. 
+
+### Prediction
+```{r}
+pred <- predict(FIT, newdata = test_data)
+pred
+act_pred <- data.frame(Actual = test_data$MPG, Preds = pred)
+head(act_pred)
+```
+
+### NOTE
+Because the response variable numeric and continuous, we will calculate the root mean square for assessment. 
+```{r}
+RMSE(pred, test_data$MPG)
+```
+
+### Make the Plot
+```{r}
+plot(pred, test_data$MPG)
+```
+
+### We can chooce R-square for Model Evaluation
+```{r}
+set.seed(123)
+FIT <- train(MPG~., 
+             data = train_data,
+             tuneGrid = expand.grid(k=1:70),
+             method = 'knn',
+             metric = 'Rsquared',
+             trControl = trControl,
+             preProc = c('center', 'scale'))
+```
+
+
+### Model Performance
+```{r}
+FIT
+```
+
+```{r}
+plot(FIT)
+```
+
+### Variables Importance
+```{r}
+varImp(FIT)
+```
+
+### Plot variable Importance
+```{r}
+plot(varImp(FIT), xlab = "Percentage Importance", 
+     ylab ="Variables", main = "Variable Importance for the KNN Model")
+```
+
+
+### Prediction
+```{r}
+pred_knn <- predict(FIT, newdata = test_data)
+Actual_Pred <- data.frame(Actual = test_data$MPG, Preds = pred_knn)
+head(Actual_Pred)
+```
+
+### Plot the Actual Response Variable and Predicted Values
+```{r}
+library(ggplot2)
+library(ggthemes)
+
+# Create line plot
+ggplot(Actual_Pred, aes(x = 1:nrow(Actual_Pred))) +
+  geom_line(aes(y = Actual, color = "Actual MPG")) +
+  geom_line(aes(y = Preds, color = "Predicted MPG")) +
+  scale_color_manual(name = "Variable", values = c("Actual MPG" = "blue", "Predicted MPG" = "red")) +
+  labs(x = "Time (Years)", y = "Predicted and Actual MPG", title = "Actual vs Predicted MPG")+
+  theme_economist()
+
+```
+
+
+### NOTE
+Because the response variable numeric and continuous, we will calculate the root mean square for assessment. 
+```{r}
+RMSE(Actual_Pred$Preds, Actual_Pred$Actual)
+```
+
+### Make the Plot
+```{r}
+plot(Actual_Pred$Preds, Actual_Pred$Actual, xlab = "Prediction", ylab = "mpg", main = "The scatter plot of predicted and actual mpg")
+```
+
+
+### No Much Improvement.
+Interpreting a k-Nearest Neighbors (k-NN) regression model is somewhat different from interpreting a traditional linear regression model. In k-NN regression, instead of fitting a mathematical equation to your data, the model makes predictions based on the values of the k nearest data points in the training dataset. Here's how you can interpret a k-NN regression model:
+
+## Prediction Process:
+For each data point you want to predict, the k-NN algorithm identifies the k nearest data points in the training dataset based on some distance metric (e.g., Euclidean distance).
+It then calculates the average (or weighted average) of the target values (the values you're trying to predict) for those k nearest data points.
+This average is used as the prediction for the new data point.
+Tuning Parameter (k):
+
+The most important parameter in k-NN regression is "k," which represents the number of nearest neighbors to consider. A small k (e.g., 1 or 3) may result in a model that closely follows the training data but is sensitive to noise. A large k (e.g., 10 or more) may result in a smoother prediction surface but might not capture local variations. The choice of k should be based on cross-validation and the characteristics of your data.
+
+### Distance Metric:
+The choice of distance metric (e.g., Euclidean, Manhattan, etc.) can impact the model's performance. Different distance metrics can lead to different interpretations of "closeness" among data points.
+
+### Non-Linearity:
+Unlike linear regression, k-NN regression can capture non-linear relationships in the data. Interpretation may not involve coefficients or slope values as in linear regression.
+
+### Local vs. Global Patterns:
+k-NN regression captures local patterns in the data. Interpretation involves understanding the local behavior around a prediction point. The model does not provide a global equation that describes the entire dataset.
+
+### Visualizations:
+Visualizations can be helpful for interpretation. Plotting the k nearest neighbors for specific data points can provide insights into why the model made a particular prediction.
+
+### Feature Importance:
+k-NN does not provide feature importance scores like some other models (e.g., Random Forest or Gradient Boosting). However, you can still analyze feature importance indirectly by examining which features are most influential in determining the nearest neighbors.
+
+### Performance Metrics:
+Use appropriate regression evaluation metrics like Mean Absolute Error (MAE), Mean Squared Error (MSE), or R-squared to assess model performance. These metrics can give you a sense of how well the k-NN regression model fits the data.
+
+### Rescaling Features:
+Scaling and normalization of features can significantly affect the results, as k-NN is sensitive to the scale of input variables. Interpretation may involve considering the effects of feature scaling. In summary, interpreting a k-NN regression model involves understanding its prediction process, the choice of hyperparameters (especially k), the impact of distance metrics, and the local nature of the model's predictions. Visualizations and performance metrics play a crucial role in assessing and explaining the model's behavior on your specific dataset.
+
+
+## K-Nearest Neighbors
+In k-Nearest Neighbors (k-NN) regression, accuracy is not typically used as an evaluation metric because k-NN regression is a type of regression, not classification. Accuracy is more suitable for classification problems where you're predicting discrete class labels.
+
+For regression tasks, you typically use different evaluation metrics to assess the performance of your model. Common metrics for regression tasks include:
+
+### Mean Absolute Error (MAE): 
+It measures the average absolute difference between the predicted and actual values. It is less sensitive to outliers compared to Mean Squared Error.
+
+### Mean Squared Error (MSE): 
+It measures the average of the squared differences between predicted and actual values. It gives higher weight to larger errors.
+
+### Root Mean Squared Error (RMSE): 
+It is the square root of the MSE and provides an interpretable measure of the average error in the same units as the target variable.
+
+### R-squared (R2): 
+It measures the proportion of the variance in the dependent variable that is predictable from the independent variables. A higher R-squared indicates a better fit.
+
+## Support Vector Machine (Support Vector Regressor)
+Support Vector Regressor (SVR) is a supervised machine learning algorithm used for regression tasks. It's based on the concept of Support Vector Machines (SVMs) typically used for classification problems. Here's how SVR works:
+
+### Objective:
+
+The goal of SVR is to find a hyperplane (in high dimensional space for non-linear cases) that best fits the training data while minimizing the prediction error. This hyperplane minimizes the distance to the closest data points, called support vectors. Unlike linear regression, SVR allows for a certain margin of error around the hyperplane.
+
+### Key Points:
+
+#### Non-linearity: 
+SVR can handle non-linear relationships between features and target variables using kernel functions. These functions project the data into a higher-dimensional space where a linear relationship might exist.
+
+#### Robustness: 
+SVR is less sensitive to outliers compared to some other regression methods. This is because it focuses on the support vectors rather than being influenced by all data points equally.
+
+#### Regularization: 
+SVR inherently performs regularization by controlling the margin of error around the hyperplane. This helps to prevent overfitting.
+R code for Support Vector Regression with kernlab package
+
+#### 1. Install and Load Packages:
+```{r}
+# Install kernlab package if not already installed
+if(!require(kernlab)) install.packages("kernlab")
+library(kernlab)
+```
+
+
+### 2. Prepare Data:
+
+* Split your data into training and testing sets.
+
+* Ensure your target variable is numeric.
+
+
+### 3. Define SVR Model
+
+```{r}
+library(caret)
+set.seed(123)
+model_svm <- train(MPG~., 
+             data = train_data,
+             method = 'svmRadial', 
+             #metric = "Rsquared",
+             preProcess = c("center", "scale"),
+             trCtrl = trControl)
+model_svm
+```
+
+### Again, to find R square and RMSE for test data
+```{r}
+pred_tr_svm <- predict(model_svm, train_data)
+pred_tst_svm <- predict(model_svm, test_data)
+
+fit_ind_tr_svm <- data.frame(
+  R2 = R2(pred_tr_svm, train_data$MPG),
+  RMSE = RMSE(pred_tr_svm, train_data$MPG)
+)
+fit_ind_tr_svm
+
+fit_ind_tst_svm <- data.frame(
+  R2 = R2(pred_tst_svm, test_data$MPG),
+  RMSE = RMSE(pred_tst_svm, test_data$MPG)
+)
+fit_ind_tst_svm
+```
+
+### Comparison table of test & train data
+```{r}
+data.frame(
+  Model = c("SVM Train", "SVM Test"),
+  R2 = c(fit_ind_tr_svm$R2, fit_ind_tst_svm$R2),
+  RMSE = c(fit_ind_tr_svm$RMSE, fit_ind_tst_svm$RMSE)
+)
+```
+
+R-square for test data of SVM model is 0.9309281 which means that independent variables are able to explain 93.09281% of variance in dependent variable on test data. Here, the difference between RMSE & R-square is less than 5 percent difference so we can say that there is no over-fitting or under-fitting in the model.
+
+
+
+
+
